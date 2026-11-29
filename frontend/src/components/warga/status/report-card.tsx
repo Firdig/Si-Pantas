@@ -1,11 +1,27 @@
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { reportStatusDisplay } from "@/lib/status";
-import type { Report } from "@/types/api";
+import type { ReportStatus } from "@/types/api";
 
-export type ReportView = Report & {
-  /** "Titik 1 · RT 01" */
+/**
+ * Bentuk data yang benar-benar dipakai kartu laporan.
+ *
+ * Tidak memakai tipe `Report` (mock) karena response publik backend tidak
+ * mengirim `id` internal, `rt`, maupun `title`. Nilai-nilai itu diturunkan
+ * di halaman Cek Status dari `reportCode`, `address`, dan `category`.
+ */
+export type ReportView = {
+  id: string;
+  reportCode: string;
+  title: string;
+  /** "TPS Merdeka · Jl. Merdeka No. 10" */
   pointLabel: string;
+  wastePoint: { id: string; name: string };
+  category: string | null;
+  description: string | null;
+  status: ReportStatus;
+  createdAt: string;
+  updatedAt: string;
   /** "hari ini, 10.05" */
   updatedLabel: string;
 };

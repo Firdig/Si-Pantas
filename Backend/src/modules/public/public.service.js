@@ -67,6 +67,7 @@ export async function listPublicReports(query) {
       select: {
         reportCode: true,
         category: true,
+        description: true,
         status: true,
         createdAt: true,
         updatedAt: true,

@@ -74,6 +74,76 @@ export type Report = {
   histories?: ReportStatusHistoryEntry[];
 };
 
+/**
+ * Status laporan yang saat ini benar-benar dikirim endpoint publik.
+ * `REJECTED` sudah ada di UI, tetapi belum ada di enum Prisma backend.
+ */
+export type PublicReportStatus = Extract<
+  ReportStatus,
+  "PENDING" | "IN_PROGRESS" | "COMPLETED"
+>;
+
+/**
+ * Satu item dari `GET /api/v1/public/waste-points`
+ * (`toPublicWastePointDto`).
+ *
+ * Catatan: backend belum menyimpan kolom `rt`, jadi label wilayah harus
+ * diturunkan dari `address` (lihat `wastePointLabel` di `src/lib/status.ts`).
+ */
+export type PublicWastePoint = {
+  id: string;
+  name: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  photoUrl: string | null;
+};
+
+/**
+ * Satu item dari `GET /api/v1/public/reports`
+ * (`toPublicReportSummaryDto`).
+ */
+export type PublicReportSummary = {
+  reportCode: string;
+  category: string | null;
+  description: string | null;
+  status: PublicReportStatus;
+  statusLabel: string;
+  wastePoint: Pick<PublicWastePoint, "id" | "name" | "address"> | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Satu baris `statusHistories` pada detail laporan publik. */
+export type PublicReportStatusHistory = {
+  oldStatus: PublicReportStatus | null;
+  newStatus: PublicReportStatus;
+  newStatusLabel: string;
+  note: string | null;
+  createdAt: string;
+};
+
+/**
+ * Response `GET /api/v1/public/reports/:code`
+ * (`toPublicReportDetailDto`).
+ */
+export type PublicReportDetail = {
+  reportCode: string;
+  category: string | null;
+  description: string | null;
+  status: PublicReportStatus;
+  statusLabel: string;
+  wastePoint: PublicWastePoint | null;
+  photos: Array<{
+    id: string;
+    storageKey: string;
+    createdAt: string;
+  }>;
+  statusHistories: PublicReportStatusHistory[];
+  createdAt: string;
+  updatedAt: string;
+};
+
 /** Metadata paginasi dari `buildPaginationMeta` di backend. */
 export type PaginationMeta = {
   page: number;

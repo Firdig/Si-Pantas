@@ -71,3 +71,63 @@ export const reportStatusAdvice: Record<ReportStatus, string> = {
   REJECTED:
     "Laporan ini belum dapat ditindaklanjuti. Silakan hubungi pengurus RW XI bila membutuhkan penjelasan lebih lanjut.",
 };
+
+type ReportTitleSource = {
+  category: string | null;
+  description: string | null;
+  wastePoint: { name: string } | null;
+};
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function firstSentence(text: string | null): string | null {
+  const value = text?.trim();
+
+  if (!value) return null;
+
+  const [sentence] = value.split(/(?<=[.!?])\s+/);
+  const trimmed = sentence?.trim() || value;
+
+  return trimmed.length > 90 ? `${trimmed.slice(0, 87).trimEnd()}…` : trimmed;
+}
+
+/**
+ * Backend belum punya kolom `title`. Judul kartu disusun dari kategori,
+ * lalu kalimat pertama deskripsi, lalu nama titik sampah.
+ */
+export function reportTitle(report: ReportTitleSource): string {
+  const category = report.category?.trim();
+
+  if (category) return capitalize(category);
+
+  const summary = firstSentence(report.description);
+
+  if (summary) return capitalize(summary);
+
+  if (report.wastePoint?.name) {
+    return `Laporan sampah di ${report.wastePoint.name}`;
+  }
+
+  return "Laporan sampah";
+}
+
+const RT_PATTERN = /\bRT\s*\.?\s*0?(\d{1,2})\b/i;
+
+/**
+ * Backend belum punya kolom `rt`. Bila alamat memuat "RT 01", bagian itu
+ * dipakai agar label tetap mengikuti desain; jika tidak, alamat lengkap
+ * ditampilkan sebagai pengganti.
+ */
+export function wastePointLabel(
+  point: { name: string; address: string } | null,
+): string {
+  if (!point) return "Titik sampah tidak diketahui";
+
+  const match = point.address.match(RT_PATTERN);
+
+  if (match) return `${point.name} · RT ${match[1].padStart(2, "0")}`;
+
+  return `${point.name} · ${point.address}`;
+}
