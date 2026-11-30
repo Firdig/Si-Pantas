@@ -71,3 +71,72 @@ export const reportStatusAdvice: Record<ReportStatus, string> = {
   REJECTED:
     "Laporan ini belum dapat ditindaklanjuti. Silakan hubungi pengurus RW XI bila membutuhkan penjelasan lebih lanjut.",
 };
+
+/**
+ * Label status versi area operator — mengikuti istilah pada desain
+ * ITERASI 2 dan `STATUS_LABELS` di backend. Halaman warga tetap memakai
+ * `reportStatusDisplay` yang lebih sederhana.
+ *
+ * `REJECTED` tidak dipakai di area operator: enum `ReportStatus` di backend
+ * belum punya nilai itu, jadi tombol Ditolak pada desain tidak ditampilkan.
+ */
+export const operatorReportStatusDisplay: Record<
+  Exclude<ReportStatus, "REJECTED">,
+  StatusDisplay
+> = {
+  PENDING: {
+    label: "Dalam Antrean",
+    tone: "danger",
+    description: "Menunggu TPS memulai pengangkutan.",
+  },
+  IN_PROGRESS: {
+    label: "Proses Tindak Lanjut",
+    tone: "warning",
+    description: "TPS sedang mengangkut sampah di titik ini.",
+  },
+  COMPLETED: {
+    label: "Selesai",
+    tone: "success",
+    description: "Sampah di titik ini sudah diangkut ke TPS.",
+  },
+};
+
+/** Status yang bisa dipilih pada filter daftar laporan operator. */
+export const operatorReportStatusOrder = [
+  "PENDING",
+  "IN_PROGRESS",
+  "COMPLETED",
+] as const;
+
+/** Tiga langkah stepper "Perkembangan Laporan" pada detail laporan. */
+export const operatorReportSteps = [
+  { status: "PENDING", label: "Dalam Antrean" },
+  { status: "IN_PROGRESS", label: "Proses" },
+  { status: "COMPLETED", label: "Selesai" },
+] as const;
+
+/**
+ * Status materi edukasi di area operator. `INACTIVE` belum ada di enum
+ * `EducationStatus` backend, jadi perlu ditambahkan agar tombol
+ * "Nonaktifkan" bisa tersimpan.
+ */
+export const operatorEducationStatusDisplay: Record<
+  "DRAFT" | "PUBLISHED" | "INACTIVE",
+  StatusDisplay
+> = {
+  PUBLISHED: {
+    label: "Dipublikasikan",
+    tone: "success",
+    description: "Dapat dibaca warga di halaman edukasi.",
+  },
+  DRAFT: {
+    label: "Draft",
+    tone: "warning",
+    description: "Belum terlihat oleh warga.",
+  },
+  INACTIVE: {
+    label: "Nonaktif",
+    tone: "danger",
+    description: "Tidak lagi ditampilkan di area publik.",
+  },
+};

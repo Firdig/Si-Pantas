@@ -44,6 +44,13 @@ export type ReportStatus =
 /** Enum `ActorType` di Prisma. */
 export type ReportActor = "KADER" | "OPERATOR" | "TPS" | "SYSTEM";
 
+/** Enum `CollectionTaskStatus` di Prisma. */
+export type CollectionTaskStatus =
+  | "ACTIVE"
+  | "COMPLETED"
+  | "EXPIRED"
+  | "REVOKED";
+
 /** Satu baris `ReportStatusHistory` — bahan timeline detail laporan. */
 export type ReportStatusHistoryEntry = {
   id: string;

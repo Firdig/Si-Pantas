@@ -16,6 +16,19 @@
   --color-brand-soft: #e7f3ea;
   --color-brand-tint: #f0f7f1;
 
+  /* Warna area operator — dari desain Dashboard Operator (ITERASI 2) */
+  --color-operator-sidebar: #143f27;
+  --color-operator-sidebar-active: #2b5d3c;
+  --color-operator-sidebar-line: #315b40;
+  --color-operator-sidebar-card: #1c4b30;
+  --color-operator-sidebar-muted: #d7e8db;
+  --color-operator-map: #ddebdd;
+  --color-operator-blue: #1b5e9a;
+  --color-operator-amber: #ad6900;
+  --color-operator-amber-soft: #fff3dc;
+  --color-operator-danger: #b93b32;
+  --color-operator-danger-soft: #fdecea;
+
   --color-info: #1683d2;
   --color-info-dark: #19405d;
   --color-info-soft: #e8f1fb;
