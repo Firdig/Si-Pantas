@@ -22,14 +22,14 @@ export const operatorAccounts: OperatorAccount[] = [
     name: "Operator RW 01",
     username: "operator01",
     isActive: true,
-    updatedAt: "2026-11-22T02:00:00.000Z",
+    updatedAt: "2026-11-30T02:00:00.000Z",
   },
   {
     id: "operator-02",
     name: "Operator RW 02",
     username: "operator02",
     isActive: true,
-    updatedAt: "2026-11-21T03:00:00.000Z",
+    updatedAt: "2026-11-29T03:00:00.000Z",
   },
 ];
 

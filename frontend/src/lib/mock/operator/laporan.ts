@@ -177,105 +177,106 @@ const displayOrder = [21, 22, 23, 20, 19, 18, 17, 16, 15, 14, 13];
  * 8 grup pengangkutan = 24 laporan. Angka dan waktu mengikuti layar
  * "Laporan Sampah" pada desain ITERASI 2.
  */
-export const operatorReports: OperatorReport[] = [  ...buildGroup({
+export const operatorReports: OperatorReport[] = [
+  ...buildGroup({
     sequence: 21,
-    createdAt: "2026-11-22T08:10:00+07:00",
+    createdAt: "2026-11-30T08:10:00+07:00",
     tpsName: "TPS Temas",
     items: [
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-22T08:10:00+07:00" },
-      { pointIndex: 1, status: "IN_PROGRESS", reportedAt: "2026-11-22T08:10:00+07:00" },
-      { pointIndex: 2, status: "IN_PROGRESS", reportedAt: "2026-11-22T08:10:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-30T08:10:00+07:00" },
+      { pointIndex: 1, status: "IN_PROGRESS", reportedAt: "2026-11-30T08:10:00+07:00" },
+      { pointIndex: 2, status: "IN_PROGRESS", reportedAt: "2026-11-30T08:10:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 22,
-    createdAt: "2026-11-22T10:20:00+07:00",
+    createdAt: "2026-11-30T10:20:00+07:00",
     tpsName: "TPS Temas",
     items: [
-      { pointIndex: 0, status: "PENDING", reportedAt: "2026-11-22T10:20:00+07:00" },
+      { pointIndex: 0, status: "PENDING", reportedAt: "2026-11-30T10:20:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 23,
-    createdAt: "2026-11-21T16:45:00+07:00",
+    createdAt: "2026-11-29T16:45:00+07:00",
     tpsName: "TPS Batu",
     items: [
-      { pointIndex: 2, status: "PENDING", reportedAt: "2026-11-21T16:45:00+07:00" },
+      { pointIndex: 2, status: "PENDING", reportedAt: "2026-11-29T16:45:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 20,
-    createdAt: "2026-11-22T07:30:00+07:00",
+    createdAt: "2026-11-30T07:30:00+07:00",
     tpsName: "TPS Temas",
     items: [
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-22T07:30:00+07:00" },
-      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-22T07:30:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-30T07:30:00+07:00" },
+      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-30T07:30:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 19,
-    createdAt: "2026-11-21T09:15:00+07:00",
+    createdAt: "2026-11-29T09:15:00+07:00",
     tpsName: "TPS Ngaglik",
     items: [
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-21T09:15:00+07:00" },
-      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-21T09:15:00+07:00" },
-      { pointIndex: 1, status: "IN_PROGRESS", reportedAt: "2026-11-21T09:15:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-29T09:15:00+07:00" },
+      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-29T09:15:00+07:00" },
+      { pointIndex: 1, status: "IN_PROGRESS", reportedAt: "2026-11-29T09:15:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 18,
-    createdAt: "2026-11-21T07:20:00+07:00",
+    createdAt: "2026-11-29T07:20:00+07:00",
     tpsName: "TPS Temas",
     items: [
-      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-21T07:20:00+07:00" },
-      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-21T07:20:00+07:00" },
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-21T07:20:00+07:00" },
+      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-29T07:20:00+07:00" },
+      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-29T07:20:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-29T07:20:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 17,
-    createdAt: "2026-11-20T15:40:00+07:00",
+    createdAt: "2026-11-28T15:40:00+07:00",
     tpsName: "TPS Batu",
     items: [
-      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-20T15:40:00+07:00" },
-      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-20T15:40:00+07:00" },
+      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-28T15:40:00+07:00" },
+      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-28T15:40:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 16,
-    createdAt: "2026-11-20T11:05:00+07:00",
+    createdAt: "2026-11-28T11:05:00+07:00",
     tpsName: "TPS Temas",
     items: [
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-20T11:05:00+07:00" },
-      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-20T11:05:00+07:00" },
-      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-20T11:05:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-28T11:05:00+07:00" },
+      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-28T11:05:00+07:00" },
+      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-28T11:05:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 15,
-    createdAt: "2026-11-19T16:20:00+07:00",
+    createdAt: "2026-11-27T16:20:00+07:00",
     tpsName: "TPS Ngaglik",
     items: [
-      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-19T16:20:00+07:00" },
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-19T16:20:00+07:00" },
+      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-27T16:20:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-27T16:20:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 14,
-    createdAt: "2026-11-19T08:30:00+07:00",
+    createdAt: "2026-11-27T08:30:00+07:00",
     tpsName: "TPS Batu",
     items: [
-      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-19T08:30:00+07:00" },
-      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-19T08:30:00+07:00" },
+      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-27T08:30:00+07:00" },
+      { pointIndex: 2, status: "COMPLETED", reportedAt: "2026-11-27T08:30:00+07:00" },
     ],
   }),
   ...buildGroup({
     sequence: 13,
-    createdAt: "2026-11-18T13:10:00+07:00",
+    createdAt: "2026-11-26T13:10:00+07:00",
     tpsName: "TPS Temas",
     items: [
-      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-18T13:10:00+07:00" },
-      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-18T13:10:00+07:00" },
+      { pointIndex: 0, status: "COMPLETED", reportedAt: "2026-11-26T13:10:00+07:00" },
+      { pointIndex: 1, status: "COMPLETED", reportedAt: "2026-11-26T13:10:00+07:00" },
     ],
   }),
   // Urutan tampil mengikuti desain: grup 0021 → 0022 → 0023 lebih dulu,

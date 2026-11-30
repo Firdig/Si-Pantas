@@ -41,7 +41,7 @@ export const operatorEducation: OperatorEducationItem[] = [
     status: "PUBLISHED",
     authorName: "Operator RW XI",
     createdAt: "2026-10-18T03:00:00.000Z",
-    updatedAt: "2026-11-22T02:15:00.000Z",
+    updatedAt: "2026-11-30T02:15:00.000Z",
   },
   {
     id: "edukasi-anorganik",
@@ -54,7 +54,7 @@ export const operatorEducation: OperatorEducationItem[] = [
     status: "PUBLISHED",
     authorName: "Operator RW XI",
     createdAt: "2026-10-17T03:00:00.000Z",
-    updatedAt: "2026-11-21T08:20:00.000Z",
+    updatedAt: "2026-11-29T08:20:00.000Z",
   },
   {
     id: "edukasi-residu",
@@ -67,7 +67,7 @@ export const operatorEducation: OperatorEducationItem[] = [
     status: "PUBLISHED",
     authorName: "Operator RW XI",
     createdAt: "2026-10-15T03:00:00.000Z",
-    updatedAt: "2026-11-20T03:00:00.000Z",
+    updatedAt: "2026-11-28T03:00:00.000Z",
   },
   {
     id: "edukasi-b3",
@@ -80,7 +80,7 @@ export const operatorEducation: OperatorEducationItem[] = [
     status: "PUBLISHED",
     authorName: "Operator RW XI",
     createdAt: "2026-10-13T03:00:00.000Z",
-    updatedAt: "2026-11-19T03:00:00.000Z",
+    updatedAt: "2026-11-27T03:00:00.000Z",
   },
   {
     id: "edukasi-kurangi",
@@ -92,8 +92,8 @@ export const operatorEducation: OperatorEducationItem[] = [
     imageUrl: null,
     status: "DRAFT",
     authorName: "Operator RW XI",
-    createdAt: "2026-11-22T00:30:00.000Z",
-    updatedAt: "2026-11-22T00:30:00.000Z",
+    createdAt: "2026-11-30T00:30:00.000Z",
+    updatedAt: "2026-11-30T00:30:00.000Z",
   },
 ];
 

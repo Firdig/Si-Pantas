@@ -1,8 +1,4 @@
-import type {
-  CollectionTaskStatus,
-  PointCondition,
-  ReportStatus,
-} from "@/types/api";
+import type { PointCondition, ReportStatus } from "@/types/api";
 
 /**
  * Warna status mengikuti halaman Foundations:
@@ -118,33 +114,6 @@ export const operatorReportSteps = [
   { status: "IN_PROGRESS", label: "Proses" },
   { status: "COMPLETED", label: "Selesai" },
 ] as const;
-
-/** Status tugas pengangkutan yang dikirim ke TPS. */
-export const collectionTaskStatusDisplay: Record<
-  CollectionTaskStatus,
-  StatusDisplay
-> = {
-  ACTIVE: {
-    label: "Aktif",
-    tone: "info",
-    description: "Tugas masih berjalan dan menunggu diselesaikan TPS.",
-  },
-  COMPLETED: {
-    label: "Selesai",
-    tone: "success",
-    description: "TPS sudah menyelesaikan pengangkutan.",
-  },
-  EXPIRED: {
-    label: "Kedaluwarsa",
-    tone: "warning",
-    description: "Batas waktu tugas sudah lewat.",
-  },
-  REVOKED: {
-    label: "Dicabut",
-    tone: "danger",
-    description: "Tugas dibatalkan oleh operator.",
-  },
-};
 
 /**
  * Status materi edukasi di area operator. `INACTIVE` belum ada di enum
