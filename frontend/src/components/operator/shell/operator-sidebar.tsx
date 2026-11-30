@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { LogoutButton } from "@/components/operator/auth/logout-button";
 import { cn } from "@/lib/cn";
 import { operatorProfile } from "@/lib/mock/operator/dashboard";
 import { isOperatorNavActive, operatorNav } from "@/lib/operator-nav";
@@ -120,13 +121,7 @@ export function OperatorSidebar({ open, onClose }: OperatorSidebarProps) {
             </p>
           </div>
 
-          <Link
-            href="/"
-            onClick={onClose}
-            className="mt-4 inline-flex min-h-[42px] items-center text-[14px] font-semibold text-white underline-offset-4 hover:underline"
-          >
-            Keluar
-          </Link>
+          <LogoutButton onDone={onClose} />
         </div>
       </aside>
     </>
