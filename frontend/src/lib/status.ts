@@ -1,4 +1,8 @@
-import type { PointCondition, ReportStatus } from "@/types/api";
+import type {
+  CollectionTaskStatus,
+  PointCondition,
+  ReportStatus,
+} from "@/types/api";
 
 /**
  * Warna status mengikuti halaman Foundations:
@@ -70,4 +74,74 @@ export const reportStatusAdvice: Record<ReportStatus, string> = {
     "Laporan sudah selesai ditindaklanjuti. Terima kasih telah ikut menjaga kebersihan lingkungan RW XI.",
   REJECTED:
     "Laporan ini belum dapat ditindaklanjuti. Silakan hubungi pengurus RW XI bila membutuhkan penjelasan lebih lanjut.",
+};
+
+/**
+ * Label status versi area operator — mengikuti istilah pada desain
+ * ITERASI 2 dan `STATUS_LABELS` di backend. Halaman warga tetap memakai
+ * `reportStatusDisplay` yang lebih sederhana.
+ *
+ * `REJECTED` tidak dipakai di area operator: enum `ReportStatus` di backend
+ * belum punya nilai itu, jadi tombol Ditolak pada desain tidak ditampilkan.
+ */
+export const operatorReportStatusDisplay: Record<
+  Exclude<ReportStatus, "REJECTED">,
+  StatusDisplay
+> = {
+  PENDING: {
+    label: "Dalam Antrean",
+    tone: "danger",
+    description: "Menunggu TPS memulai pengangkutan.",
+  },
+  IN_PROGRESS: {
+    label: "Proses Tindak Lanjut",
+    tone: "warning",
+    description: "TPS sedang mengangkut sampah di titik ini.",
+  },
+  COMPLETED: {
+    label: "Selesai",
+    tone: "success",
+    description: "Sampah di titik ini sudah diangkut ke TPS.",
+  },
+};
+
+/** Status yang bisa dipilih pada filter daftar laporan operator. */
+export const operatorReportStatusOrder = [
+  "PENDING",
+  "IN_PROGRESS",
+  "COMPLETED",
+] as const;
+
+/** Tiga langkah stepper "Perkembangan Laporan" pada detail laporan. */
+export const operatorReportSteps = [
+  { status: "PENDING", label: "Dalam Antrean" },
+  { status: "IN_PROGRESS", label: "Proses" },
+  { status: "COMPLETED", label: "Selesai" },
+] as const;
+
+/** Status tugas pengangkutan yang dikirim ke TPS. */
+export const collectionTaskStatusDisplay: Record<
+  CollectionTaskStatus,
+  StatusDisplay
+> = {
+  ACTIVE: {
+    label: "Aktif",
+    tone: "info",
+    description: "Tugas masih berjalan dan menunggu diselesaikan TPS.",
+  },
+  COMPLETED: {
+    label: "Selesai",
+    tone: "success",
+    description: "TPS sudah menyelesaikan pengangkutan.",
+  },
+  EXPIRED: {
+    label: "Kedaluwarsa",
+    tone: "warning",
+    description: "Batas waktu tugas sudah lewat.",
+  },
+  REVOKED: {
+    label: "Dicabut",
+    tone: "danger",
+    description: "Tugas dibatalkan oleh operator.",
+  },
 };

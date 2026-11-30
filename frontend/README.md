@@ -67,7 +67,7 @@ src/app/(warga)/          halaman warga (URL di akar situs)
   privasi/               Kebijakan privasi
 src/app/operator/        area operator (URL /operator)
 src/app/tps/             tugas TPS berbasis token (URL /tps/[token])
-src/components/operator/ komponen area operator (shell + dashboard)
+src/components/operator/ komponen area operator (shell + dashboard + laporan)
 src/components/ui/       komponen dasar (Button, Badge, Card, dst.)
 src/components/layout/   kerangka halaman (header, footer, ComingSoon)
 src/components/warga/    komponen isi halaman warga
@@ -89,7 +89,9 @@ src/types/api.ts         draf kontrak API untuk backend
 | `/privasi` | Masih halaman sementara |
 | `/kontak` | Dialihkan (redirect) ke `/bantuan` |
 | `/operator` | Dashboard operator (ITERASI 2) |
-| `/operator/laporan` · `/operator/titik-sampah` · `/operator/edukasi` · `/operator/akun` | Placeholder menu operator |
+| `/operator/laporan` · `/operator/laporan/[id]` | Daftar laporan (filter periode & status, paginasi) dan detail laporan |
+| `/operator/laporan/baru` | Form tambah laporan (masih placeholder) |
+| `/operator/titik-sampah` · `/operator/edukasi` · `/operator/akun` | Placeholder menu operator |
 | `/tps/[token]` | Kerangka tugas TPS (masih placeholder) |
 
 ## Data
