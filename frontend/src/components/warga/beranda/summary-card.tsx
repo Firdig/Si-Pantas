@@ -1,7 +1,12 @@
 import { Card } from "@/components/ui/card";
 import { ringkasan } from "@/lib/mock/warga/beranda";
 
-export function SummaryCard() {
+type SummaryCardProps = {
+  /** `null` = backend belum bisa dihubungi; tampilkan tanda pisah. */
+  totalTitik: number | null;
+};
+
+export function SummaryCard({ totalTitik }: SummaryCardProps) {
   return (
     <section aria-labelledby="ringkasan-judul">
       <Card className="p-5 sm:p-6">
@@ -12,23 +17,20 @@ export function SummaryCard() {
           {ringkasan.title}
         </h2>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3">
-          {ringkasan.stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="rounded-xl border border-line px-4 py-4"
+        <dl className="mt-4 grid grid-cols-1 gap-3 text-center">
+          <div className="rounded-xl border border-line px-4 py-4">
+            <dd
+              className={[
+                "text-stat font-bold leading-none",
+                ringkasan.stat.tone === "brand" ? "text-brand" : "text-info",
+              ].join(" ")}
             >
-              <dd
-                className={[
-                  "text-stat font-bold leading-none",
-                  stat.tone === "brand" ? "text-brand" : "text-info",
-                ].join(" ")}
-              >
-                {stat.value}
-              </dd>
-              <dt className="mt-3 text-caption text-ink-muted">{stat.label}</dt>
-            </div>
-          ))}
+              {totalTitik ?? "—"}
+            </dd>
+            <dt className="mt-3 text-caption text-ink-muted">
+              {ringkasan.stat.label}
+            </dt>
+          </div>
         </dl>
 
         <div className="mt-4 rounded-xl bg-brand-soft px-4 py-4">
