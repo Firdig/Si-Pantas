@@ -5,8 +5,18 @@ import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { WastePoint } from "@/types/api";
 
+/**
+ * Data minimal yang dibutuhkan peta. `WastePoint` memenuhinya, dan tipe
+ * ringkas ini membuat peta bisa dipakai ulang di halaman lain (mis. dashboard
+ * operator) tanpa membawa field yang tidak perlu.
+ */
+export type SampahMapPoint = Pick<
+  WastePoint,
+  "id" | "name" | "rt" | "latitude" | "longitude" | "condition"
+>;
+
 type SampahMapProps = {
-  points: WastePoint[];
+  points: SampahMapPoint[];
   activeId: string | null;
   onSelect: (id: string) => void;
 };

@@ -75,3 +75,13 @@ export function formatDateShort(iso: string): string {
 export function formatDateTimeShort(iso: string): string {
   return `${formatDateShort(iso)}, ${formatTimeWib(iso)}`;
 }
+
+/**
+ * "Hari ini · 08.10" — dipakai kartu laporan operator.
+ * Beda dari `formatDayTimeWib` yang memakai koma dan huruf kecil.
+ */
+export function formatRelativeDayTimeWib(iso: string, now: Date): string {
+  const day = formatRelativeDay(iso, now);
+
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${formatTimeWib(iso)}`;
+}

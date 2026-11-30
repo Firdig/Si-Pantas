@@ -8,7 +8,7 @@ import type { WastePoint } from "@/types/api";
  * Saat data sudah berasal dari API, hapus konstanta ini dan hitung label
  * relatif di server dengan waktu permintaan yang sebenarnya.
  */
-export const MOCK_NOW = new Date("2026-11-22T16:00:00+07:00");
+export const MOCK_NOW = new Date("2026-11-30T16:00:00+07:00");
 
 function hoursBefore(base: Date, hours: number): string {
   return new Date(base.getTime() - hours * 3_600_000).toISOString();

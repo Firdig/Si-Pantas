@@ -67,10 +67,12 @@ src/app/(warga)/          halaman warga (URL di akar situs)
   privasi/               Kebijakan privasi
 src/app/operator/        area operator (URL /operator)
 src/app/tps/             tugas TPS berbasis token (URL /tps/[token])
+src/components/operator/ komponen area operator (shell + dashboard + laporan)
 src/components/ui/       komponen dasar (Button, Badge, Card, dst.)
 src/components/layout/   kerangka halaman (header, footer, ComingSoon)
 src/components/warga/    komponen isi halaman warga
 src/lib/mock/warga/      data contoh halaman warga
+src/lib/mock/operator/   data contoh halaman operator
 src/lib/status.ts        label & warna status (satu sumber)
 src/types/api.ts         draf kontrak API untuk backend
 ```
@@ -86,7 +88,12 @@ src/types/api.ts         draf kontrak API untuk backend
 | `/bantuan` | Kontak pengurus RW XI + tombol WhatsApp |
 | `/privasi` | Masih halaman sementara |
 | `/kontak` | Dialihkan (redirect) ke `/bantuan` |
-| `/operator` | Kerangka area operator (masih placeholder) |
+| `/operator` | Dashboard operator (ITERASI 2) |
+| `/operator/laporan` · `/operator/laporan/[id]` | Daftar laporan (filter periode & status, paginasi) dan detail laporan |
+| `/operator/laporan/baru` | Form tambah laporan (pilih titik, satu grup pengangkutan) |
+| `/operator/titik-sampah` · `/operator/titik-sampah/baru` · `/operator/titik-sampah/[id]` | Daftar titik (kartu + aktif/nonaktif) dan form tambah/edit titik |
+| `/operator/edukasi` · `/operator/edukasi/baru` · `/operator/edukasi/[id]` | Pusat edukasi operator: tabel materi + form tambah/edit dengan pratinjau |
+| `/operator/akun` · `/operator/akun/baru` · `/operator/akun/[id]` | Akun operator (admin): tabel akun + form tambah/edit |
 | `/tps/[token]` | Kerangka tugas TPS (masih placeholder) |
 
 ## Data
