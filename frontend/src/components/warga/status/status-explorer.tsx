@@ -181,7 +181,17 @@ export function StatusExplorer({ reports, points }: StatusExplorerProps) {
             </p>
           </div>
 
-          {visible.length > 0 ? (
+          {reports.length === 0 ? (
+            <Card className="mt-4 p-6">
+              <p className="text-body text-ink">
+                Belum ada laporan untuk ditampilkan.
+              </p>
+              <p className="mt-1 text-caption text-ink-muted">
+                Laporan yang dicatat petugas akan muncul di sini. Silakan cek
+                kembali nanti.
+              </p>
+            </Card>
+          ) : visible.length > 0 ? (
             <ul className="mt-4 space-y-3">
               {visible.map((report) => (
                 <ReportCard key={report.id} report={report} />

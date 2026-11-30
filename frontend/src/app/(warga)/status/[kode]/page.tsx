@@ -7,29 +7,26 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDayTimeWib, formatTimeWib } from "@/lib/format";
-import { getLaporanByKode, laporanSampah } from "@/lib/mock/warga/laporan";
-import { MOCK_NOW } from "@/lib/mock/warga/titik";
 import {
   reportStatusAdvice,
   reportStatusDisplay,
   reportTimelineLabel,
+  reportTitle,
+  wastePointLabel,
 } from "@/lib/status";
+import { getLaporanStatusByKode } from "@/lib/status-data";
 
 export const instant = false;
-
-export function generateStaticParams() {
-  return laporanSampah.map((laporan) => ({ kode: laporan.reportCode }));
-}
 
 export async function generateMetadata({
   params,
 }: PageProps<"/status/[kode]">): Promise<Metadata> {
   const { kode } = await params;
-  const report = getLaporanByKode(kode);
+  const data = await getLaporanStatusByKode(kode);
 
   return {
-    title: report
-      ? `${report.reportCode} — SI-PANTAS`
+    title: data
+      ? `${reportTitle(data.report)} — SI-PANTAS`
       : "Laporan tidak ditemukan — SI-PANTAS",
   };
 }
@@ -38,14 +35,17 @@ export default async function DetailStatusPage({
   params,
 }: PageProps<"/status/[kode]">) {
   const { kode } = await params;
-  const report = getLaporanByKode(kode);
+  const data = await getLaporanStatusByKode(kode);
 
-  if (!report) notFound();
+  if (!data) notFound();
 
+  const { report, now } = data;
   const status = reportStatusDisplay[report.status];
   const advice = reportStatusAdvice[report.status];
+  const title = reportTitle(report);
+  const pointLabel = wastePointLabel(report.wastePoint);
 
-  const histories = [...(report.histories ?? [])].sort(
+  const histories = [...report.statusHistories].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
 
@@ -60,7 +60,9 @@ export default async function DetailStatusPage({
         : reportTimelineLabel[entry.newStatus];
 
     return {
-      id: entry.id,
+      // Endpoint publik tidak mengirim ID riwayat, jadi gabungan waktu +
+      // status + urutan dipakai sebagai key yang stabil.
+      id: `${entry.createdAt}-${entry.newStatus}-${index}`,
       timeLabel: formatTimeWib(entry.createdAt),
       label,
       note: sameStatusAsPrevious ? null : entry.note,
@@ -81,14 +83,13 @@ export default async function DetailStatusPage({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-section-title font-semibold text-ink">
-                {report.title}
+                {title}
               </h2>
               <p className="mt-1 text-caption text-ink-muted">
-                {report.reportCode} · {report.wastePoint.name} ·{" "}
-                {report.wastePoint.rt}
+                {report.reportCode} · {pointLabel}
               </p>
               <p className="mt-1 text-meta text-ink-subtle">
-                Diperbarui {formatDayTimeWib(report.updatedAt, MOCK_NOW)}
+                Diperbarui {formatDayTimeWib(report.updatedAt, now)}
               </p>
             </div>
 

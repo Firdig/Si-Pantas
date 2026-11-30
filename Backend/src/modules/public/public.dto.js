@@ -19,6 +19,7 @@ export function toPublicReportSummaryDto(report) {
   return {
     reportCode: report.reportCode,
     category: report.category,
+    description: report.description,
     status: report.status,
     statusLabel: STATUS_LABELS[report.status] || report.status,
     wastePoint: report.wastePoint

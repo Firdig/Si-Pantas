@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { StatusExplorer } from "@/components/warga/status/status-explorer";
+import type { ReportView } from "@/components/warga/status/report-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDayTimeWib } from "@/lib/format";
-import { laporanSampah } from "@/lib/mock/warga/laporan";
-import { MOCK_NOW, titikSampah } from "@/lib/mock/warga/titik";
+import { reportTitle, wastePointLabel } from "@/lib/status";
+import { getDaftarLaporanStatus } from "@/lib/status-data";
 
 export const metadata: Metadata = {
   title: "Status & Laporan Warga — SI-PANTAS",
@@ -11,16 +12,30 @@ export const metadata: Metadata = {
     "Pantau laporan sampah di lingkungan RW XI Kelurahan Temas, dari yang baru masuk hingga yang sudah selesai ditangani.",
 };
 
-export default function StatusPage() {
-  const reports = laporanSampah.map((report) => ({
-    ...report,
-    pointLabel: `${report.wastePoint.name} · ${report.wastePoint.rt}`,
-    updatedLabel: formatDayTimeWib(report.updatedAt, MOCK_NOW),
+export default async function StatusPage() {
+  const { reports: data, points: pointData, now } =
+    await getDaftarLaporanStatus();
+
+  const reports: ReportView[] = data.map((report) => ({
+    id: report.reportCode,
+    reportCode: report.reportCode,
+    title: reportTitle(report),
+    pointLabel: wastePointLabel(report.wastePoint),
+    wastePoint: report.wastePoint ?? {
+      id: "titik-tidak-diketahui",
+      name: "Titik tidak diketahui",
+    },
+    category: report.category,
+    description: report.description,
+    status: report.status,
+    createdAt: report.createdAt,
+    updatedAt: report.updatedAt,
+    updatedLabel: formatDayTimeWib(report.updatedAt, now),
   }));
 
-  const points = titikSampah.map((point) => ({
+  const points = pointData.map((point) => ({
     id: point.id,
-    label: `${point.name} · ${point.rt}`,
+    label: wastePointLabel(point),
   }));
 
   return (
