@@ -145,3 +145,29 @@ export const collectionTaskStatusDisplay: Record<
     description: "Tugas dibatalkan oleh operator.",
   },
 };
+
+/**
+ * Status materi edukasi di area operator. `INACTIVE` belum ada di enum
+ * `EducationStatus` backend, jadi perlu ditambahkan agar tombol
+ * "Nonaktifkan" bisa tersimpan.
+ */
+export const operatorEducationStatusDisplay: Record<
+  "DRAFT" | "PUBLISHED" | "INACTIVE",
+  StatusDisplay
+> = {
+  PUBLISHED: {
+    label: "Dipublikasikan",
+    tone: "success",
+    description: "Dapat dibaca warga di halaman edukasi.",
+  },
+  DRAFT: {
+    label: "Draft",
+    tone: "warning",
+    description: "Belum terlihat oleh warga.",
+  },
+  INACTIVE: {
+    label: "Nonaktif",
+    tone: "danger",
+    description: "Tidak lagi ditampilkan di area publik.",
+  },
+};
