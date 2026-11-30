@@ -2,12 +2,38 @@ import { prisma } from "../../config/database.js";
 import { buildPaginationMeta, getPaginationOffsets } from "../../utils/pagination.js";
 import { NotFoundError } from "../../utils/app-error.js";
 import {
+  ACTIVE_REPORT_STATUSES,
   toPublicEducationDetailDto,
   toPublicEducationSummaryDto,
   toPublicReportDetailDto,
   toPublicReportSummaryDto,
   toPublicWastePointDto,
 } from "./public.dto.js";
+
+/**
+ * Kolom yang dibutuhkan `toPublicWastePointDto`.
+ * Laporan terbaru dipakai untuk `lastUpdatedAt`, sedangkan jumlah laporan
+ * aktif menentukan `condition`.
+ */
+const publicWastePointSelect = {
+  id: true,
+  name: true,
+  address: true,
+  latitude: true,
+  longitude: true,
+  photoUrl: true,
+  updatedAt: true,
+  reports: {
+    select: { updatedAt: true },
+    orderBy: { updatedAt: "desc" },
+    take: 1,
+  },
+  _count: {
+    select: {
+      reports: { where: { status: { in: ACTIVE_REPORT_STATUSES } } },
+    },
+  },
+};
 
 export async function listPublicWastePoints(query) {
   const { page, limit, skip, take } = getPaginationOffsets(query);
@@ -26,6 +52,7 @@ export async function listPublicWastePoints(query) {
       orderBy: { name: "asc" },
       skip,
       take,
+      select: publicWastePointSelect,
     }),
     prisma.wastePoint.count({ where }),
   ]);
@@ -39,6 +66,7 @@ export async function listPublicWastePoints(query) {
 export async function getPublicWastePointById(id) {
   const point = await prisma.wastePoint.findFirst({
     where: { id, isActive: true },
+    select: publicWastePointSelect,
   });
 
   if (!point) {
@@ -103,14 +131,7 @@ export async function getPublicReportByCode(code) {
       createdAt: true,
       updatedAt: true,
       wastePoint: {
-        select: {
-          id: true,
-          name: true,
-          address: true,
-          latitude: true,
-          longitude: true,
-          photoUrl: true,
-        },
+        select: publicWastePointSelect,
       },
       photos: {
         select: {

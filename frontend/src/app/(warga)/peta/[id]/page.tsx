@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatRelativeDay } from "@/lib/format";
-import { getTitikById, MOCK_NOW, titikSampah } from "@/lib/mock/warga/titik";
+import { getTitikSampahById } from "@/lib/peta";
 import { pointConditionDisplay } from "@/lib/status";
 
 /**
@@ -14,37 +14,37 @@ import { pointConditionDisplay } from "@/lib/status";
  */
 export const instant = false;
 
-/** Semua titik pada data contoh dibuat statis lewat generateStaticParams. */
-export function generateStaticParams() {
-  return titikSampah.map((titik) => ({ id: titik.id }));
+function pointTitle(point: { name: string; rt: string | null }): string {
+  return point.rt ? `${point.name} · ${point.rt}` : point.name;
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/peta/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const point = getTitikById(id);
+  const data = await getTitikSampahById(id);
 
   return {
-    title: point
-      ? `${point.name} · ${point.rt} — SI-PANTAS`
+    title: data
+      ? `${pointTitle(data.point)} — SI-PANTAS`
       : "Titik tidak ditemukan — SI-PANTAS",
   };
 }
 
 export default async function DetailTitikPage({ params }: PageProps<"/peta/[id]">) {
   const { id } = await params;
-  const point = getTitikById(id);
+  const data = await getTitikSampahById(id);
 
-  if (!point) notFound();
+  if (!data) notFound();
 
+  const { point, now } = data;
   const status = pointConditionDisplay[point.condition];
-  const lastUpdated = formatRelativeDay(point.lastUpdatedAt, MOCK_NOW);
+  const lastUpdated = formatRelativeDay(point.lastUpdatedAt, now);
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 pb-10 pt-6 sm:px-8 sm:pb-14 sm:pt-10 lg:px-14 lg:pb-20 lg:pt-12">
       <PageHeader
-        title={`${point.name} · ${point.rt}`}
+        title={pointTitle(point)}
         description="Detail titik pengumpulan sampah di wilayah RW XI."
       />
 
@@ -54,11 +54,24 @@ export default async function DetailTitikPage({ params }: PageProps<"/peta/[id]"
             Foto kondisi titik sampah
           </h2>
 
-          <div className="mt-4 flex h-[240px] items-center justify-center rounded-xl border border-dashed border-line-strong bg-brand-tint sm:h-[340px] lg:h-[420px]">
-            <p className="text-caption text-ink-subtle">
-              Foto titik belum tersedia.
-            </p>
-          </div>
+          {point.photoUrl ? (
+            <div className="mt-4 overflow-hidden rounded-xl bg-brand-tint">
+              {/* Foto berasal dari URL backend; host belum tentu terdaftar di
+                  konfigurasi next/image, jadi pakai <img>. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={point.photoUrl}
+                alt={`Foto kondisi ${point.name}`}
+                className="h-[240px] w-full object-cover sm:h-[340px] lg:h-[420px]"
+              />
+            </div>
+          ) : (
+            <div className="mt-4 flex h-[240px] items-center justify-center rounded-xl border border-dashed border-line-strong bg-brand-tint sm:h-[340px] lg:h-[420px]">
+              <p className="text-caption text-ink-subtle">
+                Foto titik belum tersedia.
+              </p>
+            </div>
+          )}
         </Card>
 
         <div className="space-y-4">
@@ -91,7 +104,7 @@ export default async function DetailTitikPage({ params }: PageProps<"/peta/[id]"
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-muted">Wilayah</dt>
                 <dd className="text-right font-semibold text-ink">
-                  {point.rt} / RW XI
+                  {point.rt ? `${point.rt} / RW XI` : "RW XI Kelurahan Temas"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">

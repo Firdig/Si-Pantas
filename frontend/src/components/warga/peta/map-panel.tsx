@@ -1,8 +1,8 @@
 import { SampahMap } from "@/components/warga/peta/sampah-map";
-import type { WastePoint } from "@/types/api";
+import type { PetaPoint } from "@/lib/peta";
 
 type MapPanelProps = {
-  points: WastePoint[];
+  points: PetaPoint[];
   activeId: string | null;
   onSelect: (id: string) => void;
 };

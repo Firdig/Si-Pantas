@@ -22,10 +22,8 @@ export const hero = {
 
 export const ringkasan = {
   title: "Ringkasan RW XI",
-  stats: [
-    { value: 3, label: "Titik prioritas", tone: "brand" as const },
-    { value: 4, label: "RT terlayani", tone: "info" as const },
-  ],
+  // Nilainya diambil dari backend di halaman Beranda; di sini hanya label.
+  stat: { label: "Total Titik", tone: "brand" as const },
   panduan: {
     title: "Panduan cepat",
     steps: [

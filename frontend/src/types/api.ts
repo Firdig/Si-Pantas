@@ -91,11 +91,15 @@ export type PublicReportStatus = Extract<
 >;
 
 /**
- * Satu item dari `GET /api/v1/public/waste-points`
- * (`toPublicWastePointDto`).
+ * Satu item dari `GET /api/v1/public/waste-points` dan
+ * `GET /api/v1/public/waste-points/:id` (`toPublicWastePointDto`).
+ *
+ * `condition` dan `lastUpdatedAt` dihitung backend dari laporan pada titik
+ * tersebut (`PENDING`/`IN_PROGRESS` → `ATTENTION`), jadi frontend tidak perlu
+ * menggabungkan data laporan sendiri.
  *
  * Catatan: backend belum menyimpan kolom `rt`, jadi label wilayah harus
- * diturunkan dari `address` (lihat `wastePointLabel` di `src/lib/status.ts`).
+ * diturunkan dari `address` (lihat `wastePointRt` di `src/lib/status.ts`).
  */
 export type PublicWastePoint = {
   id: string;
@@ -104,6 +108,9 @@ export type PublicWastePoint = {
   latitude: number | null;
   longitude: number | null;
   photoUrl: string | null;
+  condition: PointCondition;
+  /** ISO 8601 — pembaruan titik atau laporan terbaru di titik tersebut. */
+  lastUpdatedAt: string;
 };
 
 /**

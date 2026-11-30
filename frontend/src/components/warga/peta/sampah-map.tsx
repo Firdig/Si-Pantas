@@ -3,15 +3,15 @@
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { WastePoint } from "@/types/api";
+import type { PetaPoint } from "@/lib/peta";
 
 /**
- * Data minimal yang dibutuhkan peta. `WastePoint` memenuhinya, dan tipe
+ * Data minimal yang dibutuhkan peta. `PetaPoint` memenuhinya, dan tipe
  * ringkas ini membuat peta bisa dipakai ulang di halaman lain (mis. dashboard
  * operator) tanpa membawa field yang tidak perlu.
  */
 export type SampahMapPoint = Pick<
-  WastePoint,
+  PetaPoint,
   "id" | "name" | "rt" | "latitude" | "longitude" | "condition"
 >;
 
@@ -91,13 +91,20 @@ export function SampahMap({ points, activeId, onSelect }: SampahMapProps) {
       const bounds = L.latLngBounds([]);
 
       for (const point of points) {
-        const label = `${escapeHtml(point.name)} · ${escapeHtml(point.rt)}`;
+        // Titik tanpa koordinat tetap tampil di daftar, tetapi tidak bisa
+        // diletakkan di peta.
+        if (point.latitude === null || point.longitude === null) continue;
+
+        const pointLabel = point.rt
+          ? `${point.name} · ${point.rt}`
+          : point.name;
+        const label = escapeHtml(pointLabel);
         const tone = point.condition === "NORMAL" ? "success" : "warning";
 
         const marker = L.marker([point.latitude, point.longitude], {
           keyboard: true,
-          title: `${point.name} · ${point.rt}`,
-          alt: `${point.name} · ${point.rt}`,
+          title: pointLabel,
+          alt: pointLabel,
           icon: L.divIcon({
             className: "sampah-marker-wrapper",
             html: `<span class="sampah-marker" data-tone="${tone}">${label}</span>`,
