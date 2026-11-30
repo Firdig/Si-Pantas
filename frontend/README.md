@@ -90,8 +90,9 @@ src/types/api.ts         draf kontrak API untuk backend
 | `/kontak` | Dialihkan (redirect) ke `/bantuan` |
 | `/operator` | Dashboard operator (ITERASI 2) |
 | `/operator/laporan` · `/operator/laporan/[id]` | Daftar laporan (filter periode & status, paginasi) dan detail laporan |
-| `/operator/laporan/baru` | Form tambah laporan (masih placeholder) |
-| `/operator/titik-sampah` · `/operator/edukasi` · `/operator/akun` | Placeholder menu operator |
+| `/operator/laporan/baru` | Form tambah laporan (pilih titik, satu grup pengangkutan) |
+| `/operator/titik-sampah` · `/operator/titik-sampah/baru` · `/operator/titik-sampah/[id]` | Daftar titik (kartu + aktif/nonaktif) dan form tambah/edit titik |
+| `/operator/edukasi` · `/operator/akun` | Placeholder menu operator |
 | `/tps/[token]` | Kerangka tugas TPS (masih placeholder) |
 
 ## Data
