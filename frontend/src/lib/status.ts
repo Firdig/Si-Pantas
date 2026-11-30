@@ -176,6 +176,19 @@ export const operatorReportSteps = [
 ] as const;
 
 /**
+ * Status laporan di halaman TPS. Istilahnya lebih pendek daripada area
+ * operator ("Proses", bukan "Proses Tindak Lanjut") mengikuti desain TPS.
+ */
+export const tpsReportStatusDisplay: Record<
+  "PENDING" | "IN_PROGRESS" | "COMPLETED",
+  { label: string; tone: StatusTone }
+> = {
+  PENDING: { label: "Dalam Antrean", tone: "danger" },
+  IN_PROGRESS: { label: "Proses", tone: "warning" },
+  COMPLETED: { label: "Selesai", tone: "success" },
+};
+
+/**
  * Status materi edukasi di area operator. `INACTIVE` belum ada di enum
  * `EducationStatus` backend, jadi perlu ditambahkan agar tombol
  * "Nonaktifkan" bisa tersimpan.
