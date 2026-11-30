@@ -94,9 +94,22 @@ src/types/api.ts         draf kontrak API untuk backend
 | `/operator/titik-sampah` · `/operator/titik-sampah/baru` · `/operator/titik-sampah/[id]` | Daftar titik (kartu + aktif/nonaktif) dan form tambah/edit titik |
 | `/operator/edukasi` · `/operator/edukasi/baru` · `/operator/edukasi/[id]` | Pusat edukasi operator: tabel materi + form tambah/edit dengan pratinjau |
 | `/operator/akun` · `/operator/akun/baru` · `/operator/akun/[id]` | Akun operator (admin): tabel akun + form tambah/edit |
+| `/masuk` | Halaman login operator (frontend saja, belum memanggil API) |
 | `/tps/[token]` | Kerangka tugas TPS (masih placeholder) |
 
 ## Data
+
+### Gerbang login operator
+
+Area `/operator` dilindungi `src/proxy.ts` (Proxy Next.js 16, dulu Middleware).
+Tanpa cookie `sipantas_operator` pengunjung dialihkan ke `/masuk`; sebaliknya
+`/masuk` dialihkan ke `/operator` bila sudah masuk. Tombol "Keluar" di sidebar
+menghapus cookie itu.
+
+Ini **frontend saja**: tidak ada validasi kredensial dan tidak ada token dari
+backend, jadi bukan pengamanan sungguhan. Saat `POST /api/v1/auth/login` siap,
+ganti `src/lib/operator-session.ts` dengan penyimpanan JWT httpOnly dan
+sesuaikan pemeriksaan di proxy.
 
 Data edukasi (`/edukasi` dan `/edukasi/[slug]`) sudah memakai API publik
 backend lewat `src/lib/edukasi.ts`:
