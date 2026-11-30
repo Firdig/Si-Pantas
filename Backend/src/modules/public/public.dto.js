@@ -4,7 +4,27 @@ const STATUS_LABELS = {
   COMPLETED: "Selesai",
 };
 
+/**
+ * Laporan dengan status ini membuat titik sampah berstatus "perlu perhatian".
+ * Dipakai juga oleh `public.service.js` saat menghitung `_count`.
+ */
+export const ACTIVE_REPORT_STATUSES = ["PENDING", "IN_PROGRESS"];
+
+function latestDate(...dates) {
+  return dates.reduce((latest, current) => {
+    if (!current) return latest;
+    if (!latest) return current;
+
+    return new Date(current) > new Date(latest) ? current : latest;
+  }, null);
+}
+
 export function toPublicWastePointDto(point) {
+  // `reports` hanya berisi laporan terbaru (take: 1) dan `_count.reports`
+  // menghitung laporan aktif. Keduanya disiapkan oleh `public.service.js`.
+  const latestReportAt = point.reports?.[0]?.updatedAt ?? null;
+  const hasActiveReport = (point._count?.reports ?? 0) > 0;
+
   return {
     id: point.id,
     name: point.name,
@@ -12,6 +32,11 @@ export function toPublicWastePointDto(point) {
     latitude: point.latitude !== null ? Number(point.latitude) : null,
     longitude: point.longitude !== null ? Number(point.longitude) : null,
     photoUrl: point.photoUrl,
+    // Kondisi tidak disimpan di tabel `waste_points`; nilainya diturunkan
+    // dari laporan yang masih PENDING/IN_PROGRESS agar warga melihat kondisi
+    // terkini tanpa harus menggabungkan data di sisi frontend.
+    condition: hasActiveReport ? "ATTENTION" : "NORMAL",
+    lastUpdatedAt: latestDate(point.updatedAt, latestReportAt),
   };
 }
 

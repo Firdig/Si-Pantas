@@ -3,15 +3,10 @@
 import { useState } from "react";
 import { MapPanel } from "@/components/warga/peta/map-panel";
 import { PointCard } from "@/components/warga/peta/point-card";
-import type { WastePoint } from "@/types/api";
-
-export type PointView = WastePoint & {
-  /** Teks siap pakai, dihitung di server agar tidak beda saat hidrasi. */
-  lastUpdatedLabel: string;
-};
+import type { PetaPointView } from "@/lib/peta";
 
 type PetaExplorerProps = {
-  points: PointView[];
+  points: PetaPointView[];
 };
 
 /**

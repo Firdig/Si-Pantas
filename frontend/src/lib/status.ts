@@ -117,17 +117,27 @@ const RT_PATTERN = /\bRT\s*\.?\s*0?(\d{1,2})\b/i;
 
 /**
  * Backend belum punya kolom `rt`. Bila alamat memuat "RT 01", bagian itu
- * dipakai agar label tetap mengikuti desain; jika tidak, alamat lengkap
- * ditampilkan sebagai pengganti.
+ * dipakai sebagai label wilayah; jika tidak, `null` dikembalikan agar
+ * pemanggil bisa memilih tampilan lain.
+ */
+export function wastePointRt(address: string): string | null {
+  const match = address.match(RT_PATTERN);
+
+  return match ? `RT ${match[1].padStart(2, "0")}` : null;
+}
+
+/**
+ * Bila alamat memuat "RT 01", bagian itu dipakai agar label tetap mengikuti
+ * desain; jika tidak, alamat lengkap ditampilkan sebagai pengganti.
  */
 export function wastePointLabel(
   point: { name: string; address: string } | null,
 ): string {
   if (!point) return "Titik sampah tidak diketahui";
 
-  const match = point.address.match(RT_PATTERN);
+  const rt = wastePointRt(point.address);
 
-  if (match) return `${point.name} · RT ${match[1].padStart(2, "0")}`;
+  if (rt) return `${point.name} · ${rt}`;
 
   return `${point.name} · ${point.address}`;
 }

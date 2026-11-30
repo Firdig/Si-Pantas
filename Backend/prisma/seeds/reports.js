@@ -1,21 +1,21 @@
 const dummyReports = [
   {
     reportCode: "RPT-SEED-001",
-    wastePointName: "TPS Merdeka",
+    wastePointName: "Titik 1",
     category: "Sampah menumpuk",
     description: "Volume sampah sudah menumpuk dan perlu segera dikumpulkan.",
     status: "PENDING",
   },
   {
     reportCode: "RPT-SEED-002",
-    wastePointName: "TPS Melati",
+    wastePointName: "Titik 2",
     category: "Tempat sampah penuh",
     description: "Tempat penampungan terisi penuh pada area depan TPS.",
     status: "IN_PROGRESS",
   },
   {
     reportCode: "RPT-SEED-003",
-    wastePointName: "TPS Mawar",
+    wastePointName: "Titik 4",
     category: "Sampah berserakan",
     description: "Terdapat sampah berserakan di sekitar area penampungan.",
     status: "COMPLETED",

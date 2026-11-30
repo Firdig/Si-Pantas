@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
+import type { PetaPoint } from "@/lib/peta";
 import { pointConditionDisplay } from "@/lib/status";
-import type { WastePoint } from "@/types/api";
 
 type PointCardProps = {
-  point: WastePoint;
+  point: PetaPoint;
   lastUpdatedLabel: string;
   active: boolean;
   onSelect: () => void;
@@ -30,10 +30,14 @@ export function PointCard({
       >
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-item-title font-semibold leading-snug text-ink">
-            {point.name} · {point.rt}
+            {point.rt ? `${point.name} · ${point.rt}` : point.name}
           </h3>
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
+
+        {point.rt ? null : (
+          <p className="mt-1 text-meta text-ink-subtle">{point.address}</p>
+        )}
 
         <p className="mt-1.5 text-caption text-ink-muted">{lastUpdatedLabel}</p>
 
