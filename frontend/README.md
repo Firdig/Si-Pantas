@@ -95,7 +95,7 @@ src/types/api.ts         draf kontrak API untuk backend
 | `/operator/edukasi` · `/operator/edukasi/baru` · `/operator/edukasi/[id]` | Pusat edukasi operator: tabel materi + form tambah/edit dengan pratinjau |
 | `/operator/akun` · `/operator/akun/baru` · `/operator/akun/[id]` | Akun operator (admin): tabel akun + form tambah/edit |
 | `/masuk` | Halaman login operator (frontend saja, belum memanggil API) |
-| `/tps/[token]` | Kerangka tugas TPS (masih placeholder) |
+| `/tps/[token]` | Tugas pengangkutan TPS: tandai titik yang sudah diangkut (token contoh: `demo-mulai`, `demo-proses`, `demo-selesai`) |
 
 ## Data
 
