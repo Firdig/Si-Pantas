@@ -94,22 +94,34 @@ src/types/api.ts         draf kontrak API untuk backend
 | `/operator/titik-sampah` · `/operator/titik-sampah/baru` · `/operator/titik-sampah/[id]` | Daftar titik (kartu + aktif/nonaktif) dan form tambah/edit titik |
 | `/operator/edukasi` · `/operator/edukasi/baru` · `/operator/edukasi/[id]` | Pusat edukasi operator: tabel materi + form tambah/edit dengan pratinjau |
 | `/operator/akun` · `/operator/akun/baru` · `/operator/akun/[id]` | Akun operator (admin): tabel akun + form tambah/edit |
-| `/masuk` | Halaman login operator (frontend saja, belum memanggil API) |
+| `/masuk` | Halaman login operator (terhubung ke `POST /api/v1/auth/login` lewat BFF) |
 | `/tps/[token]` | Tugas pengangkutan TPS: tandai titik yang sudah diangkut (token contoh: `demo-mulai`, `demo-proses`, `demo-selesai`) |
 
 ## Data
 
-### Gerbang login operator
+### Login operator
+
+Login operator memakai backend Express melalui Route Handler Next.js (pola
+BFF). Browser memanggil origin yang sama, bukan backend langsung:
+
+| Route Handler | Fungsi |
+|---|---|
+| `POST /api/auth/login` | Meneruskan kredensial ke `POST /api/v1/auth/login`, menolak akun non-OPERATOR, lalu menyimpan token di cookie httpOnly |
+| `GET /api/auth/session` | Memvalidasi access token ke `GET /api/v1/auth/me`; bila kedaluwarsa, memperbarui sesi lewat refresh token |
+| `POST /api/auth/logout` | Mencabut refresh token di backend dan menghapus semua cookie sesi |
+
+Cookie yang dipasang: `sipantas_operator` (penanda), `sipantas_access_token`,
+dan `sipantas_refresh_token`. Semuanya **httpOnly** dan tidak dapat dibaca
+JavaScript browser.
 
 Area `/operator` dilindungi `src/proxy.ts` (Proxy Next.js 16, dulu Middleware).
-Tanpa cookie `sipantas_operator` pengunjung dialihkan ke `/masuk`; sebaliknya
-`/masuk` dialihkan ke `/operator` bila sudah masuk. Tombol "Keluar" di sidebar
-menghapus cookie itu.
+Tanpa cookie penanda dan refresh token, pengunjung dialihkan ke `/masuk`;
+sebaliknya `/masuk` dialihkan ke `/operator` bila sudah masuk. Pemeriksaan di
+proxy hanya *optimistic check*: validasi sesungguhnya tetap dilakukan backend
+pada setiap request API. Bila sesi tidak lagi valid, sidebar memanggil
+`GET /api/auth/session`, menerima 401, lalu mengarahkan pengguna kembali ke
+halaman masuk.
 
-Ini **frontend saja**: tidak ada validasi kredensial dan tidak ada token dari
-backend, jadi bukan pengamanan sungguhan. Saat `POST /api/v1/auth/login` siap,
-ganti `src/lib/operator-session.ts` dengan penyimpanan JWT httpOnly dan
-sesuaikan pemeriksaan di proxy.
 
 Data edukasi (`/edukasi` dan `/edukasi/[slug]`) sudah memakai API publik
 backend lewat `src/lib/edukasi.ts`:

@@ -1,20 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { LogoutButton } from "@/components/operator/auth/logout-button";
 import { cn } from "@/lib/cn";
 import { operatorProfile } from "@/lib/mock/operator/dashboard";
 import { isOperatorNavActive, operatorNav } from "@/lib/operator-nav";
+import type { OperatorUser } from "@/lib/operator-session";
 
 type OperatorSidebarProps = {
   open: boolean;
   onClose: () => void;
 };
 
+type SessionResponse = {
+  success?: boolean;
+  data?: { user?: OperatorUser };
+};
+
 export function OperatorSidebar({ open, onClose }: OperatorSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [operator, setOperator] = useState<OperatorUser | null>(null);
+
+  // Profil asli dari sesi backend. Bila sesi sudah tidak berlaku, kembalikan
+  // pengguna ke halaman masuk.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch("/api/auth/session", {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (response.status === 401) {
+          router.replace("/masuk");
+          router.refresh();
+          return null;
+        }
+
+        if (!response.ok) return null;
+
+        const payload = (await response.json()) as SessionResponse;
+        return payload?.data?.user ?? null;
+      })
+      .then((user) => {
+        if (user) setOperator(user);
+      })
+      .catch(() => {
+        // Abaikan gangguan jaringan; data profil tinggal memakai fallback.
+      });
+
+    return () => controller.abort();
+  }, [router]);
+
+  const profile = operator ?? operatorProfile;
 
   // Saat drawer terbuka: kunci scroll halaman dan tutup dengan Escape.
   useEffect(() => {
@@ -114,10 +155,10 @@ export function OperatorSidebar({ open, onClose }: OperatorSidebarProps) {
         <div className="mt-auto pt-8">
           <div className="rounded-[10px] bg-operator-sidebar-card px-3 py-2.5">
             <p className="text-[14px] font-semibold leading-[1.35] text-white">
-              {operatorProfile.name}
+              {profile.name}
             </p>
             <p className="text-[12px] leading-[1.35] text-operator-sidebar-muted">
-              {operatorProfile.username}
+              {profile.username}
             </p>
           </div>
 

@@ -2,12 +2,28 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { setOperatorSession } from "@/lib/operator-session";
+
+type LoginResponse = {
+  success?: boolean;
+  message?: string;
+  error?: { code?: string };
+  data?: {
+    user?: {
+      id: string;
+      name: string;
+      username: string;
+      role: string;
+    };
+  };
+};
 
 /**
- * Form masuk operator. Belum memanggil backend: kredensial hanya divalidasi
- * tidak kosong, lalu diarahkan ke dashboard. Ganti isi `handleSubmit` dengan
- * pemanggilan `POST /api/v1/auth/login` saat backend siap dipakai.
+ * Form masuk operator.
+ *
+ * Kredensial diverifikasi backend lewat Route Handler `POST /api/auth/login`.
+ * Route Handler itu memanggil `POST /api/v1/auth/login` di Express, memastikan
+ * role user adalah OPERATOR, lalu menyimpan token di cookie httpOnly. Browser
+ * tidak pernah menerima token mentah.
  */
 export function LoginForm() {
   const router = useRouter();
@@ -18,20 +34,48 @@ export function LoginForm() {
 
   const hasError = error !== null;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!username.trim() || !password.trim()) {
+    const trimmedUsername = username.trim();
+
+    if (!trimmedUsername || !password.trim()) {
       setError("Nama pengguna dan kata sandi wajib diisi.");
       return;
     }
 
     setError(null);
     setLoading(true);
-    // Sesi penanda (frontend saja) — proxy memeriksa cookie ini.
-    setOperatorSession();
-    router.push("/operator");
-    router.refresh();
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: trimmedUsername, password }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as
+        | LoginResponse
+        | null;
+
+      if (!response.ok || !payload?.success) {
+        setError(
+          payload?.message ?? "Tidak bisa masuk. Silakan coba lagi sesaat lagi.",
+        );
+        setLoading(false);
+        return;
+      }
+
+      // Cookie sesi sudah dipasang oleh Route Handler; proxy akan meloloskan
+      // navigasi ke area operator.
+      router.replace("/operator");
+      router.refresh();
+    } catch {
+      setError(
+        "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
+      );
+      setLoading(false);
+    }
   }
 
   return (
@@ -50,7 +94,6 @@ export function LoginForm() {
           type="text"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
-          placeholder="operator.rw11"
           autoComplete="username"
           aria-invalid={hasError || undefined}
           aria-describedby={hasError ? "masuk-error" : undefined}
@@ -72,7 +115,6 @@ export function LoginForm() {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="••••••••••"
           autoComplete="current-password"
           aria-invalid={hasError || undefined}
           aria-describedby={hasError ? "masuk-error" : undefined}
