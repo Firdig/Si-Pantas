@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { API_BASE_URL, ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
+import {
+  readSetCookie,
+  requestBackendApi as requestBackend,
+} from "@/lib/backend-api";
 import {
   OPERATOR_REFRESH_COOKIE,
   OPERATOR_SESSION_MAX_AGE_SECONDS,
@@ -25,82 +29,6 @@ type AuthPayload = {
   accessToken: string;
   user: BackendUser;
 };
-
-type BackendEnvelope = {
-  success: boolean;
-  message?: string;
-  data?: unknown;
-  error?: { code?: string };
-};
-
-const REQUEST_TIMEOUT_MS = 10_000;
-
-async function requestBackend(
-  path: string,
-  init: RequestInit,
-): Promise<{ payload: BackendEnvelope; response: Response }> {
-  const url = `${API_BASE_URL}${path}`;
-
-  const headers = new Headers(init.headers);
-  if (!headers.has("Accept")) headers.set("Accept", "application/json");
-
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      ...init,
-      headers,
-      cache: "no-store",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "tidak diketahui";
-    throw new ApiError(
-      `Tidak bisa menghubungi server autentikasi. Pastikan backend berjalan. (${reason})`,
-      0,
-      "NETWORK_ERROR",
-    );
-  }
-
-  const payload = (await response.json().catch(() => null)) as
-    | BackendEnvelope
-    | null;
-
-  if (!response.ok || !payload?.success) {
-    throw new ApiError(
-      payload?.message ?? `Autentikasi gagal dengan status ${response.status}`,
-      response.status,
-      payload?.error?.code,
-    );
-  }
-
-  return { payload, response };
-}
-
-/** Ambil satu nilai cookie dari header `Set-Cookie` response backend. */
-function readSetCookie(headers: Headers, name: string): string | null {
-  const withGetSetCookie = headers as Headers & {
-    getSetCookie?: () => string[];
-  };
-
-  const rawHeaders =
-    typeof withGetSetCookie.getSetCookie === "function"
-      ? withGetSetCookie.getSetCookie()
-      : [headers.get("set-cookie")].filter((value): value is string =>
-          Boolean(value),
-        );
-
-  for (const raw of rawHeaders) {
-    const pair = raw.split(";")[0];
-    const separator = pair.indexOf("=");
-    if (separator === -1) continue;
-
-    if (pair.slice(0, separator).trim() === name) {
-      return pair.slice(separator + 1).trim();
-    }
-  }
-
-  return null;
-}
 
 function toOperatorUser(user: BackendUser): OperatorUser {
   if (user.role !== "OPERATOR") {
@@ -186,6 +114,59 @@ export async function refreshOperatorSession(refreshToken: string) {
     refreshToken: newRefreshToken,
     user: toOperatorUser(data.user),
   };
+}
+
+type RefreshedOperatorSession = Awaited<
+  ReturnType<typeof refreshOperatorSession>
+>;
+
+let refreshInFlight: {
+  token: string;
+  promise: Promise<RefreshedOperatorSession>;
+} | null = null;
+
+/** Cache token hasil rotasi agar request yang masih membawa token lama tidak
+ * memicu deteksi token reuse di backend. */
+const rotatedSessions = new Map<string, RefreshedOperatorSession>();
+
+/**
+ * Refresh sesi dengan deduplikasi.
+ *
+ * Beberapa request (mis. sidebar dan daftar edukasi) bisa tiba bersamaan
+ * dengan cookie yang sama. Backend merotasi refresh token dan menganggap
+ * pemakaian token lama sebagai indikasi pencurian sesi, jadi refresh harus
+ * dijalankan sekali saja per token.
+ */
+export async function refreshOperatorSessionOnce(
+  refreshToken: string,
+): Promise<RefreshedOperatorSession> {
+  const cached = rotatedSessions.get(refreshToken);
+  if (cached) return cached;
+
+  if (refreshInFlight?.token === refreshToken) {
+    return refreshInFlight.promise;
+  }
+
+  const promise = refreshOperatorSession(refreshToken)
+    .then((session) => {
+      rotatedSessions.set(refreshToken, session);
+
+      if (rotatedSessions.size > 20) {
+        const oldest = rotatedSessions.keys().next().value;
+        if (oldest) rotatedSessions.delete(oldest);
+      }
+
+      return session;
+    })
+    .finally(() => {
+      if (refreshInFlight?.token === refreshToken) {
+        refreshInFlight = null;
+      }
+    });
+
+  refreshInFlight = { token: refreshToken, promise };
+
+  return promise;
 }
 
 export async function getOperatorMe(accessToken: string): Promise<OperatorUser> {

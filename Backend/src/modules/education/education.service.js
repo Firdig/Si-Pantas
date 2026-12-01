@@ -2,6 +2,12 @@ import { prisma } from "../../config/database.js";
 import { buildPaginationMeta, getPaginationOffsets } from "../../utils/pagination.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
 
+const educationInclude = {
+  createdBy: {
+    select: { id: true, name: true, username: true },
+  },
+};
+
 function toSlug(title) {
   return title
     .toLowerCase()
@@ -49,11 +55,7 @@ export async function listEducation(query) {
   const [items, total] = await Promise.all([
     prisma.educationContent.findMany({
       where,
-      include: {
-        createdBy: {
-          select: { id: true, name: true, username: true },
-        },
-      },
+      include: educationInclude,
       orderBy: { createdAt: "desc" },
       skip,
       take,
@@ -65,6 +67,19 @@ export async function listEducation(query) {
     items,
     meta: buildPaginationMeta({ page, limit, total }),
   };
+}
+
+export async function getEducationById(id) {
+  const item = await prisma.educationContent.findUnique({
+    where: { id },
+    include: educationInclude,
+  });
+
+  if (!item) {
+    throw new NotFoundError("Konten edukasi tidak ditemukan");
+  }
+
+  return item;
 }
 
 export async function createEducation(data, actorId) {
@@ -88,6 +103,7 @@ export async function createEducation(data, actorId) {
         imageUrl: data.imageUrl ?? null,
         status: data.status ?? "DRAFT",
       },
+      include: educationInclude,
     });
 
     await tx.activityLog.create({
@@ -119,6 +135,7 @@ export async function updateEducation(id, data, actorId) {
     const updated = await tx.educationContent.update({
       where: { id },
       data,
+      include: educationInclude,
     });
 
     await tx.activityLog.create({

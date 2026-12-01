@@ -10,6 +10,14 @@ export async function list(req, res) {
   });
 }
 
+export async function getById(req, res) {
+  const item = await educationService.getEducationById(req.validated.params.id);
+  return sendSuccess(res, {
+    message: "Konten edukasi berhasil diambil",
+    data: item,
+  });
+}
+
 export async function create(req, res) {
   const item = await educationService.createEducation(req.validated.body, req.user.id);
   return sendSuccess(res, {

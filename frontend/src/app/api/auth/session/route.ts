@@ -5,7 +5,7 @@ import {
   authErrorResponse,
   getOperatorMe,
   operatorCookieOptions,
-  refreshOperatorSession,
+  refreshOperatorSessionOnce,
 } from "@/lib/operator-auth";
 import {
   OPERATOR_ACCESS_COOKIE,
@@ -45,7 +45,7 @@ export async function GET() {
   }
 
   try {
-    const session = await refreshOperatorSession(refreshToken);
+    const session = await refreshOperatorSessionOnce(refreshToken);
     const response = NextResponse.json(
       { success: true, data: { user: session.user } },
       { headers: { "Cache-Control": "no-store" } },

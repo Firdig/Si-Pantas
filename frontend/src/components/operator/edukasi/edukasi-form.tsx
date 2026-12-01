@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { formatDateTimeShort } from "@/lib/format";
 import {
-  operatorEducationCategories,
+  operatorEducationCategorySuggestions,
   type OperatorEducationItem,
   type OperatorEducationStatus,
-} from "@/lib/mock/operator/edukasi";
+} from "@/lib/operator-education";
+import { operatorEducationStatusDisplay } from "@/lib/status";
 
 const inputClass =
   "min-h-[40px] w-full rounded-[8px] border border-line-strong bg-surface px-3 text-[13px] text-ink placeholder:text-ink-subtle";
@@ -16,42 +19,116 @@ const labelClass = "text-[12px] font-semibold text-ink";
 
 const hintClass = "mt-1 text-[10px] leading-relaxed text-ink-subtle";
 
-/** "19 Okt 2026, 10.00" */
-function formatTanggal(iso: string): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Jakarta",
-  })
-    .format(new Date(iso))
-    .replace(/\./g, ".");
-}
+const statusToneClass: Record<OperatorEducationStatus, string> = {
+  PUBLISHED: "bg-brand-soft text-brand",
+  DRAFT: "bg-operator-amber-soft text-operator-amber",
+  INACTIVE: "bg-[#fdeceb] text-[#b93b32]",
+};
+
+type SaveResponse = {
+  success?: boolean;
+  message?: string;
+  data?: OperatorEducationItem;
+};
 
 /**
  * Form tambah/ubah materi edukasi dengan pratinjau publik di sebelah kanan.
- * Field mengikuti kontrak backend `POST`/`PATCH /api/v1/operator/education`.
+ *
+ * Simpan Draft / Terbitkan / Nonaktifkan memanggil BFF
+ * `POST /api/operator/education` (baru) atau
+ * `PATCH /api/operator/education/[id]` (ubah).
  */
 export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
+  const router = useRouter();
+
   const [judul, setJudul] = useState(item?.title ?? "");
   const [kategori, setKategori] = useState(item?.category ?? "");
   const [status, setStatus] = useState<OperatorEducationStatus>(
     item?.status ?? "DRAFT",
   );
   const [isi, setIsi] = useState(item?.content ?? "");
-  const [gambar, setGambar] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [gambar, setGambar] = useState(item?.imageUrl ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function simpan(nextStatus: OperatorEducationStatus) {
+    if (loading) return;
+
+    const title = judul.trim();
+    const content = isi.trim();
+    const category = kategori.trim();
+    const imageUrl = gambar.trim();
+
+    if (title.length < 3) {
+      setError("Judul materi minimal 3 karakter.");
+      return;
+    }
+
+    if (content.length < 10) {
+      setError("Isi materi minimal 10 karakter.");
+      return;
+    }
+
+    if (imageUrl) {
+      try {
+        new URL(imageUrl);
+      } catch {
+        setError("URL gambar/poster tidak valid. Gunakan tautan lengkap (https://…).");
+        return;
+      }
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        item
+          ? `/api/operator/education/${encodeURIComponent(item.id)}`
+          : "/api/operator/education",
+        {
+          method: item ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            content,
+            category: category || null,
+            imageUrl: imageUrl || null,
+            status: nextStatus,
+          }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.replace("/masuk");
+        router.refresh();
+        return;
+      }
+
+      const payload = (await response.json().catch(() => null)) as
+        | SaveResponse
+        | null;
+
+      if (!response.ok || !payload?.success) {
+        setError(payload?.message ?? "Gagal menyimpan materi edukasi.");
+        setLoading(false);
+        return;
+      }
+
+      setStatus(payload.data?.status ?? nextStatus);
+      router.push("/operator/edukasi");
+      router.refresh();
+    } catch {
+      setError("Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.");
+      setLoading(false);
+    }
+  }
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        setNotice(
-          "Penyimpanan belum aktif — endpoint operator/education belum terhubung dari frontend.",
-        );
+        void simpan("PUBLISHED");
       }}
       className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
     >
@@ -74,42 +151,38 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
             <label htmlFor="kategori-materi" className={labelClass}>
               Kategori
             </label>
-            <select
+            <input
               id="kategori-materi"
+              list="kategori-materi-saran"
               value={kategori}
               onChange={(event) => setKategori(event.target.value)}
-              className={`mt-1 appearance-none ${inputClass}`}
-            >
-              <option value="">Pilih kategori</option>
-              {operatorEducationCategories.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
+              placeholder="Pemilahan Sampah"
+              className={`mt-1 ${inputClass}`}
+            />
+            <datalist id="kategori-materi-saran">
+              {operatorEducationCategorySuggestions.map((value) => (
+                <option key={value} value={value} />
               ))}
-            </select>
+            </datalist>
             <p className={hintClass}>
-              Kategori utama PRD: pemilahan atau pengurangan.
+              Bebas diisi; saran kategori mengikuti materi yang sudah ada.
             </p>
           </div>
 
           <div className="min-w-0">
-            <label htmlFor="status-materi" className={labelClass}>
-              Status
-            </label>
-            <select
-              id="status-materi"
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as OperatorEducationStatus)
-              }
-              className={`mt-1 appearance-none ${inputClass}`}
-            >
-              <option value="DRAFT">Draft</option>
-              <option value="PUBLISHED">Dipublikasikan</option>
-              <option value="INACTIVE">Nonaktif</option>
-            </select>
+            <span className={labelClass}>Status saat ini</span>
+            <div className="mt-1 flex min-h-[40px] items-center rounded-[8px] border border-line-strong bg-[#f7f8f6] px-3">
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none",
+                  statusToneClass[status],
+                )}
+              >
+                {operatorEducationStatusDisplay[status].label}
+              </span>
+            </div>
             <p className={hintClass}>
-              Pilihan: Draft, Dipublikasikan, atau Nonaktif.
+              Gunakan tombol simpan di bawah untuk mengubah status.
             </p>
           </div>
 
@@ -123,7 +196,7 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
               onChange={(event) => setIsi(event.target.value)}
               rows={5}
               placeholder="Sampah organik adalah sampah yang mudah terurai, seperti sisa makanan, daun, dan kulit buah…"
-              className={`mt-1 w-full rounded-[8px] border border-line-strong bg-surface px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-ink-subtle`}
+              className="mt-1 w-full rounded-[8px] border border-line-strong bg-surface px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-ink-subtle"
             />
           </div>
 
@@ -132,44 +205,39 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
               Gambar / Poster Digital
             </legend>
             <p className="text-[10px] text-ink-subtle">
-              Satu gambar/poster dapat digunakan sebagai media visual materi
-              edukasi.
+              Tempel URL gambar publik. Unggah file belum tersedia di backend.
             </p>
 
-            <label
-              htmlFor="gambar-materi"
-              className="mt-2 inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[8px] border border-brand bg-surface px-3 text-[12px] font-semibold text-brand transition-colors hover:bg-brand-tint"
-            >
-              Pilih Gambar / Poster
-            </label>
             <input
               id="gambar-materi"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(event) =>
-                setGambar(event.target.files?.[0]?.name ?? null)
-              }
+              type="url"
+              value={gambar}
+              onChange={(event) => setGambar(event.target.value)}
+              placeholder="https://contoh.com/poster-materi.jpg"
+              className={`mt-2 ${inputClass}`}
             />
 
-            {gambar ? (
-              <p className="mt-2 truncate text-[10px] text-ink-muted">
-                Dipilih: {gambar} · unggah gambar belum tersedia
-              </p>
+            {gambar.trim() ? (
+              <div
+                role="img"
+                aria-label="Pratinjau gambar materi"
+                className="mt-2 h-[120px] rounded-lg border border-line bg-[#f1f3f0] bg-cover bg-center"
+                style={{ backgroundImage: `url(${gambar.trim()})` }}
+              />
             ) : null}
           </fieldset>
 
           <div className="min-w-0">
             <span className={labelClass}>Dibuat</span>
             <div className="mt-1 flex min-h-[40px] items-center rounded-[8px] border border-line-strong bg-[#f7f8f6] px-3 text-[12px] font-semibold text-ink">
-              {item ? formatTanggal(item.createdAt) : "Otomatis saat disimpan"}
+              {item ? formatDateTimeShort(item.createdAt) : "Otomatis saat disimpan"}
             </div>
           </div>
 
           <div className="min-w-0">
             <span className={labelClass}>Diperbarui</span>
             <div className="mt-1 flex min-h-[40px] items-center rounded-[8px] border border-line-strong bg-[#f7f8f6] px-3 text-[12px] font-semibold text-ink">
-              {item ? formatTanggal(item.updatedAt) : "Otomatis saat disimpan"}
+              {item ? formatDateTimeShort(item.updatedAt) : "Otomatis saat disimpan"}
             </div>
           </div>
         </div>
@@ -177,29 +245,30 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              setStatus("DRAFT");
-              setNotice("Draft disiapkan — penyimpanan belum aktif.");
-            }}
-            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-line-strong bg-surface px-3 text-[12px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
+            disabled={loading}
+            onClick={() => void simpan("DRAFT")}
+            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-line-strong bg-surface px-3 text-[12px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand disabled:cursor-wait disabled:opacity-60"
           >
             Simpan Draft
           </button>
 
           <button
             type="submit"
-            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-brand bg-brand px-3 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark"
+            disabled={loading}
+            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-brand bg-brand px-3 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
           >
-            Terbitkan Materi
+            {loading
+              ? "Menyimpan…"
+              : item
+                ? "Simpan & Terbitkan"
+                : "Terbitkan Materi"}
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              setStatus("INACTIVE");
-              setNotice("Materi ditandai nonaktif — penyimpanan belum aktif.");
-            }}
-            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-[#e2b3ae] bg-surface px-3 text-[12px] font-semibold text-[#b93b32] transition-colors hover:bg-[#fdeceb]"
+            disabled={loading}
+            onClick={() => void simpan("INACTIVE")}
+            className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-[#e2b3ae] bg-surface px-3 text-[12px] font-semibold text-[#b93b32] transition-colors hover:bg-[#fdeceb] disabled:cursor-wait disabled:opacity-60"
           >
             Nonaktifkan
           </button>
@@ -212,12 +281,12 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
           </Link>
         </div>
 
-        {notice ? (
+        {error ? (
           <p
-            role="status"
-            className="mt-3 rounded-[8px] bg-operator-amber-soft px-3 py-2 text-[11px] leading-relaxed text-operator-amber"
+            role="alert"
+            className="mt-3 rounded-[8px] bg-[#fdeceb] px-3 py-2 text-[11px] leading-relaxed text-[#b93b32]"
           >
-            {notice}
+            {error}
           </p>
         ) : null}
       </div>
@@ -228,9 +297,9 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
         </h2>
 
         <div className="mt-3 rounded-lg border border-line-strong p-3.5">
-          {kategori ? (
+          {kategori.trim() ? (
             <span className="inline-flex items-center rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold leading-none text-brand">
-              {kategori}
+              {kategori.trim()}
             </span>
           ) : (
             <span className="inline-flex items-center rounded-full bg-[#f1f4f0] px-2.5 py-1 text-[10px] font-semibold leading-none text-ink-subtle">
@@ -241,21 +310,30 @@ export function EdukasiForm({ item }: { item?: OperatorEducationItem }) {
           <h3
             className={cn(
               "mt-2 text-[15px] font-bold leading-snug",
-              judul ? "text-ink" : "text-ink-subtle",
+              judul.trim() ? "text-ink" : "text-ink-subtle",
             )}
           >
-            {judul || "Judul materi"}
+            {judul.trim() || "Judul materi"}
           </h3>
 
           <p className="mt-1 line-clamp-3 text-[11px] leading-relaxed text-ink-muted">
-            {isi || "Isi materi akan tampil di sini saat Anda mulai menulis."}
+            {isi.trim() || "Isi materi akan tampil di sini saat Anda mulai menulis."}
           </p>
 
-          <div className="mt-3 flex h-[92px] items-center justify-center rounded-lg bg-[#f1f3f0]">
-            <span className="text-[10px] text-ink-subtle">
-              Preview gambar / poster
-            </span>
-          </div>
+          {gambar.trim() ? (
+            <div
+              role="img"
+              aria-label="Pratinjau gambar materi"
+              className="mt-3 h-[92px] rounded-lg bg-[#f1f3f0] bg-cover bg-center"
+              style={{ backgroundImage: `url(${gambar.trim()})` }}
+            />
+          ) : (
+            <div className="mt-3 flex h-[92px] items-center justify-center rounded-lg bg-[#f1f3f0]">
+              <span className="text-[10px] text-ink-subtle">
+                Preview gambar / poster
+              </span>
+            </div>
+          )}
 
           <span className="mt-2 flex min-h-8 items-center justify-center rounded-[8px] border border-line-strong bg-surface text-[11px] font-semibold text-ink">
             Baca Materi

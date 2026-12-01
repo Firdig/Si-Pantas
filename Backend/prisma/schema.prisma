@@ -32,6 +32,7 @@ enum CollectionTaskStatus {
 enum EducationStatus {
   DRAFT
   PUBLISHED
+  INACTIVE
 }
 
 enum ActorType {
