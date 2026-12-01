@@ -52,7 +52,7 @@ type OperatorBackendResult<T> = {
  */
 export async function operatorBackendRequest<T>(
   path: string,
-  init: RequestInit = {},
+  init: RequestInit | (() => RequestInit) = {},
 ): Promise<OperatorBackendResult<T>> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(OPERATOR_ACCESS_COOKIE)?.value;
@@ -67,10 +67,14 @@ export async function operatorBackendRequest<T>(
   }
 
   async function send(token: string) {
-    const headers = new Headers(init.headers);
+    const resolvedInit = typeof init === "function" ? init() : init;
+    const headers = new Headers(resolvedInit.headers);
     headers.set("Authorization", `Bearer ${token}`);
 
-    const { payload } = await requestBackendApi(path, { ...init, headers });
+    const { payload } = await requestBackendApi(path, {
+      ...resolvedInit,
+      headers,
+    });
 
     return {
       data: payload.data as T,

@@ -60,6 +60,23 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
+  // Multer upload errors
+  if (err?.name === "MulterError") {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return sendError(res, {
+        statusCode: 413,
+        message: `Ukuran file terlalu besar. Maksimal ${env.UPLOAD_MAX_FILE_SIZE_MB} MB.`,
+        code: "FILE_TOO_LARGE",
+      });
+    }
+
+    return sendError(res, {
+      statusCode: 400,
+      message: "Format unggahan file tidak valid",
+      code: "UPLOAD_ERROR",
+    });
+  }
+
   // Invalid JSON body from express.json()
   if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
     return sendError(res, {

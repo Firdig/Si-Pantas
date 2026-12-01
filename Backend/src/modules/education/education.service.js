@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database.js";
 import { buildPaginationMeta, getPaginationOffsets } from "../../utils/pagination.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { deleteManagedFile } from "../../services/storage.service.js";
 
 const educationInclude = {
   createdBy: {
@@ -131,8 +132,8 @@ export async function updateEducation(id, data, actorId) {
     if (dup) throw new ConflictError("Slug konten edukasi sudah digunakan");
   }
 
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.educationContent.update({
+  const updated = await prisma.$transaction(async (tx) => {
+    const record = await tx.educationContent.update({
       where: { id },
       data,
       include: educationInclude,
@@ -144,10 +145,20 @@ export async function updateEducation(id, data, actorId) {
         actorType: "OPERATOR",
         action: "EDUCATION_UPDATE",
         entityType: "EDUCATION_CONTENT",
-        entityId: updated.id,
+        entityId: record.id,
       },
     });
 
-    return updated;
+    return record;
   });
+
+  if (
+    data.imageUrl !== undefined &&
+    existing.imageUrl &&
+    existing.imageUrl !== updated.imageUrl
+  ) {
+    await deleteManagedFile(existing.imageUrl);
+  }
+
+  return updated;
 }
