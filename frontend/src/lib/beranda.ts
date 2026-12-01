@@ -2,6 +2,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { apiGet } from "@/lib/api";
+import { BERANDA_WARGA_CACHE_TAG } from "@/lib/cache-tags";
 import type { PublicWastePoint } from "@/types/api";
 
 /**
@@ -18,7 +19,7 @@ import type { PublicWastePoint } from "@/types/api";
  * Peta dan Cek Status.
  */
 
-const CACHE_TAG = "beranda-warga";
+const CACHE_TAG = BERANDA_WARGA_CACHE_TAG;
 
 export type RingkasanBeranda = {
   /** `null` bila backend tidak bisa dihubungi, agar UI tidak menampilkan 0 palsu. */

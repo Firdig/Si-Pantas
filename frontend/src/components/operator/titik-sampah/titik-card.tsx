@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import type { OperatorWastePoint } from "@/lib/mock/operator/titik";
+import type { OperatorWastePoint } from "@/lib/operator-waste-points";
+import { wastePointRt } from "@/lib/status";
 
 /** "Pembaruan terakhir: Hari ini, 07.30" */
 export type TitikCardData = OperatorWastePoint & {
@@ -8,16 +9,21 @@ export type TitikCardData = OperatorWastePoint & {
 };
 
 /**
- * Satu kartu titik sampah pada halaman daftar: foto, nama + status, alamat,
+ * Satu kartu titik sampah pada halaman daftar: foto, nama + status, lokasi,
  * waktu pembaruan, jumlah laporan aktif, lalu tombol Edit & aktif/nonaktif.
  */
 export function TitikCard({
   point,
+  pending,
   onToggleActive,
 }: {
   point: TitikCardData;
+  pending: boolean;
   onToggleActive: (id: string) => void;
 }) {
+  // Backend tidak menyimpan kolom `rt`; label diturunkan dari alamat bila ada.
+  const rt = wastePointRt(point.address);
+
   return (
     <li className="flex flex-col rounded-xl border border-line-strong bg-surface p-3">
       {point.photoUrl ? (
@@ -50,8 +56,8 @@ export function TitikCard({
         </span>
       </div>
 
-      <p className="mt-0.5 text-[11px] leading-snug text-ink-subtle">
-        {point.rt}, RW XI
+      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink-subtle">
+        {rt ? `${rt}, RW XI` : point.address}
       </p>
 
       <p className="mt-1.5 text-[11px] leading-snug text-ink-subtle">
@@ -73,15 +79,20 @@ export function TitikCard({
         <button
           type="button"
           onClick={() => onToggleActive(point.id)}
+          disabled={pending}
           aria-pressed={!point.isActive}
           className={cn(
-            "inline-flex min-h-9 items-center justify-center rounded-[10px] border bg-surface px-3 text-[12px] font-semibold transition-colors",
+            "inline-flex min-h-9 items-center justify-center rounded-[10px] border bg-surface px-3 text-[12px] font-semibold transition-colors disabled:cursor-wait disabled:opacity-60",
             point.isActive
               ? "border-[#e2b3ae] text-[#b93b32] hover:bg-[#fdeceb]"
               : "border-brand text-brand hover:bg-brand-tint",
           )}
         >
-          {point.isActive ? "Nonaktifkan" : "Aktifkan"}
+          {pending
+            ? "Menyimpan…"
+            : point.isActive
+              ? "Nonaktifkan"
+              : "Aktifkan"}
         </button>
       </div>
     </li>

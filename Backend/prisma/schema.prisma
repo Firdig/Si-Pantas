@@ -96,13 +96,14 @@ model TpsContact {
 }
 
 model WastePoint {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String
-  address   String
-  latitude  Decimal? @db.Decimal(10, 7)
-  longitude Decimal? @db.Decimal(10, 7)
-  photoUrl  String?  @map("photo_url")
-  isActive  Boolean  @default(true) @map("is_active")
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  address     String
+  description String?
+  latitude    Decimal? @db.Decimal(10, 7)
+  longitude   Decimal? @db.Decimal(10, 7)
+  photoUrl    String?  @map("photo_url")
+  isActive    Boolean  @default(true) @map("is_active")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

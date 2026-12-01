@@ -2,6 +2,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { ApiError, apiGet } from "@/lib/api";
+import { PETA_TITIK_CACHE_TAG } from "@/lib/cache-tags";
 import { wastePointRt } from "@/lib/status";
 import type { PointCondition, PublicWastePoint } from "@/types/api";
 
@@ -19,7 +20,7 @@ import type { PointCondition, PublicWastePoint } from "@/types/api";
  * titik dari petugas tidak tertinggal terlalu lama.
  */
 
-const CACHE_TAG = "peta-titik-sampah";
+const CACHE_TAG = PETA_TITIK_CACHE_TAG;
 
 /** Maksimum `limit` yang diizinkan backend. */
 const MAKS_TITIK = 100;

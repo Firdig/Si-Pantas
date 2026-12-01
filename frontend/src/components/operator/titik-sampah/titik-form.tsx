@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { OperatorWastePoint } from "@/lib/mock/operator/titik";
+import type { OperatorWastePoint } from "@/lib/operator-waste-points";
 
 type TitikFormProps = {
   /** Kosong berarti mode tambah. */
@@ -14,21 +15,145 @@ const inputClass =
 
 const labelClass = "text-[12px] font-semibold text-ink";
 
+type SaveResponse = {
+  success?: boolean;
+  message?: string;
+  data?: OperatorWastePoint;
+};
+
+/** Angka kosong/whitespace dianggap null (backend menerima koordinat null). */
+function parseCoordinate(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return Number(trimmed);
+}
+
 /**
- * Form tambah/ubah titik sampah. Field mengikuti kontrak backend
- * `POST`/`PATCH /api/v1/operator/waste-points`.
+ * Form tambah/ubah titik sampah.
+ *
+ * Field mengikuti kontrak backend `POST`/`PATCH /api/v1/operator/waste-points`
+ * (name, address, description, latitude, longitude, photoUrl, isActive).
+ * Penyimpanan lewat BFF `/api/operator/waste-points` agar token tetap httpOnly.
  */
 export function TitikForm({ point }: TitikFormProps) {
-  const [notice, setNotice] = useState<string | null>(null);
-  const [photoName, setPhotoName] = useState<string | null>(null);
+  const router = useRouter();
+
+  const [name, setName] = useState(point?.name ?? "");
+  const [address, setAddress] = useState(point?.address ?? "");
+  const [description, setDescription] = useState(point?.description ?? "");
+  const [status, setStatus] = useState(
+    point?.isActive === false ? "false" : "true",
+  );
+  const [latitude, setLatitude] = useState(
+    point?.latitude !== null && point?.latitude !== undefined
+      ? String(point.latitude)
+      : "",
+  );
+  const [longitude, setLongitude] = useState(
+    point?.longitude !== null && point?.longitude !== undefined
+      ? String(point.longitude)
+      : "",
+  );
+  const [photoUrl, setPhotoUrl] = useState(point?.photoUrl ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function simpan() {
+    if (loading) return;
+
+    const nama = name.trim();
+    const alamat = address.trim();
+    const deskripsi = description.trim();
+    const foto = photoUrl.trim();
+    const lat = parseCoordinate(latitude);
+    const lon = parseCoordinate(longitude);
+
+    if (nama.length < 2) {
+      setError("Nama titik minimal 2 karakter.");
+      return;
+    }
+
+    if (alamat.length < 3) {
+      setError("Alamat/lokasi minimal 3 karakter.");
+      return;
+    }
+
+    if (lat !== null && (Number.isNaN(lat) || lat < -90 || lat > 90)) {
+      setError("Latitude harus berupa angka antara -90 dan 90.");
+      return;
+    }
+
+    if (lon !== null && (Number.isNaN(lon) || lon < -180 || lon > 180)) {
+      setError("Longitude harus berupa angka antara -180 dan 180.");
+      return;
+    }
+
+    if (foto) {
+      try {
+        new URL(foto);
+      } catch {
+        setError("URL foto tidak valid. Gunakan tautan lengkap (https://…).");
+        return;
+      }
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        point
+          ? `/api/operator/waste-points/${encodeURIComponent(point.id)}`
+          : "/api/operator/waste-points",
+        {
+          method: point ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: nama,
+            address: alamat,
+            description: deskripsi || null,
+            latitude: lat,
+            longitude: lon,
+            photoUrl: foto || null,
+            isActive: status === "true",
+          }),
+        },
+      );
+
+      if (response.status === 401) {
+        router.replace("/masuk");
+        router.refresh();
+        return;
+      }
+
+      const payload = (await response.json().catch(() => null)) as
+        | SaveResponse
+        | null;
+
+      if (!response.ok || !payload?.success) {
+        setError(payload?.message ?? "Gagal menyimpan titik sampah.");
+        setLoading(false);
+        return;
+      }
+
+      router.push("/operator/titik-sampah");
+      router.refresh();
+    } catch {
+      setError(
+        "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
+      );
+      setLoading(false);
+    }
+  }
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        setNotice(
-          "Penyimpanan belum aktif — endpoint waste-points belum terhubung dari frontend.",
-        );
+        void simpan();
+        setTimeout(() => {
+          setLoading(false)
+        }, 1000)
       }}
       className="mt-4 max-w-[900px] rounded-xl border border-line-strong bg-surface p-5"
     >
@@ -39,11 +164,12 @@ export function TitikForm({ point }: TitikFormProps) {
           </label>
           <input
             id="nama-titik"
-            name="name"
-            defaultValue={point?.name ?? ""}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
             placeholder="Titik 2 - RT 02"
             required
             minLength={2}
+            maxLength={150}
             className={`mt-1 ${inputClass}`}
           />
         </div>
@@ -54,8 +180,8 @@ export function TitikForm({ point }: TitikFormProps) {
           </label>
           <select
             id="status-titik"
-            name="isActive"
-            defaultValue={point?.isActive === false ? "false" : "true"}
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
             className={`mt-1 appearance-none ${inputClass}`}
           >
             <option value="true">Aktif</option>
@@ -69,11 +195,12 @@ export function TitikForm({ point }: TitikFormProps) {
           </label>
           <input
             id="alamat"
-            name="address"
-            defaultValue={point?.address ?? ""}
+            value={address}
+            onChange={(event) => setAddress(event.target.value)}
             placeholder="RT 02, RW XI Kelurahan Temas"
             required
             minLength={3}
+            maxLength={500}
             className={`mt-1 ${inputClass}`}
           />
         </div>
@@ -84,12 +211,12 @@ export function TitikForm({ point }: TitikFormProps) {
           </label>
           <input
             id="latitude"
-            name="latitude"
             type="number"
             step="0.0000001"
             min={-90}
             max={90}
-            defaultValue={point?.latitude ?? ""}
+            value={latitude}
+            onChange={(event) => setLatitude(event.target.value)}
             placeholder="-7.87xxxx"
             className={`mt-1 ${inputClass}`}
           />
@@ -101,12 +228,12 @@ export function TitikForm({ point }: TitikFormProps) {
           </label>
           <input
             id="longitude"
-            name="longitude"
             type="number"
             step="0.0000001"
             min={-180}
             max={180}
-            defaultValue={point?.longitude ?? ""}
+            value={longitude}
+            onChange={(event) => setLongitude(event.target.value)}
             placeholder="112.52xxxx"
             className={`mt-1 ${inputClass}`}
           />
@@ -116,13 +243,18 @@ export function TitikForm({ point }: TitikFormProps) {
           <label htmlFor="deskripsi" className={labelClass}>
             Deskripsi
           </label>
-          <input
+          <textarea
             id="deskripsi"
-            name="description"
-            defaultValue={point?.description ?? ""}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            rows={2}
+            maxLength={1000}
             placeholder="Titik pengumpulan prioritas untuk warga RT 02."
-            className={`mt-1 ${inputClass}`}
+            className="mt-1 w-full rounded-[8px] border border-line-strong bg-surface px-3 py-2 text-[13px] leading-relaxed text-ink placeholder:text-ink-subtle"
           />
+          <p className="mt-1 text-[10px] text-ink-subtle">
+            Keterangan singkat lokasi atau prioritas pengumpulan.
+          </p>
         </div>
 
         <fieldset className="min-w-0 rounded-[10px] border border-line-strong p-3 sm:col-span-2">
@@ -130,30 +262,26 @@ export function TitikForm({ point }: TitikFormProps) {
             Foto titik
           </legend>
           <p className="text-[11px] text-ink-subtle">
-            Foto membantu warga mengenali lokasi titik.
+            Tempel URL foto publik. Unggah file belum tersedia di backend.
           </p>
 
-          <label
-            htmlFor="foto-titik"
-            className="mt-2 inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[8px] border border-line-strong bg-surface px-3 text-[12px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
-          >
-            Pilih Foto
-          </label>
           <input
             id="foto-titik"
-            name="photo"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(event) =>
-              setPhotoName(event.target.files?.[0]?.name ?? null)
-            }
+            type="url"
+            value={photoUrl}
+            onChange={(event) => setPhotoUrl(event.target.value)}
+            placeholder="https://contoh.com/foto-titik.jpg"
+            maxLength={500}
+            className={`mt-2 ${inputClass}`}
           />
 
-          {photoName ? (
-            <p className="mt-2 truncate text-[11px] text-ink-muted">
-              Dipilih: {photoName} · unggah foto belum tersedia
-            </p>
+          {photoUrl.trim() ? (
+            // eslint-disable-next-line @next/next/no-img-element -- pratinjau URL bebas
+            <img
+              src={photoUrl.trim()}
+              alt="Pratinjau foto titik"
+              className="mt-2 h-[120px] w-full rounded-lg object-cover"
+            />
           ) : null}
         </fieldset>
       </div>
@@ -165,9 +293,14 @@ export function TitikForm({ point }: TitikFormProps) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-brand px-4 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark"
+          disabled={loading}
+          className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-brand px-4 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
         >
-          Simpan Perubahan
+          {loading
+            ? "Menyimpan…"
+            : point
+              ? "Simpan Perubahan"
+              : "Simpan Titik"}
         </button>
 
         <Link
@@ -178,12 +311,12 @@ export function TitikForm({ point }: TitikFormProps) {
         </Link>
       </div>
 
-      {notice ? (
+      {error ? (
         <p
-          role="status"
-          className="mt-3 rounded-[8px] bg-operator-amber-soft px-3 py-2 text-[12px] leading-relaxed text-operator-amber"
+          role="alert"
+          className="mt-3 rounded-[8px] bg-[#fdeceb] px-3 py-2 text-[12px] leading-relaxed text-[#b93b32]"
         >
-          {notice}
+          {error}
         </p>
       ) : null}
     </form>
