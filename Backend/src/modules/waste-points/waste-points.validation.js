@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationFields } from "../../utils/pagination.js";
+import { paginationFields, uuidParamSchema } from "../../utils/pagination.js";
 
 const coordinateSchema = (min, max, label) =>
   z.coerce
@@ -9,6 +9,14 @@ const coordinateSchema = (min, max, label) =>
     .nullable()
     .optional();
 
+const descriptionSchema = z
+  .string()
+  .trim()
+  .max(1000, "Deskripsi maksimal 1000 karakter")
+  .nullable()
+  .optional();
+
+/** Batas nilai `isActive` pada query string (`true`/`false`). */
 export const listWastePointsSchema = {
   query: z.object({
     ...paginationFields,
@@ -27,10 +35,13 @@ export const listKaderWastePointsSchema = {
   }),
 };
 
+export const getWastePointSchema = uuidParamSchema;
+
 export const createWastePointSchema = {
   body: z.object({
     name: z.string().trim().min(2, "Nama titik sampah minimal 2 karakter").max(150),
     address: z.string().trim().min(3, "Alamat minimal 3 karakter").max(500),
+    description: descriptionSchema,
     latitude: coordinateSchema(-90, 90, "Latitude"),
     longitude: coordinateSchema(-180, 180, "Longitude"),
     photoUrl: z.string().trim().url("URL foto tidak valid").max(500).nullable().optional(),
@@ -46,6 +57,7 @@ export const updateWastePointSchema = {
     .object({
       name: z.string().trim().min(2).max(150).optional(),
       address: z.string().trim().min(3).max(500).optional(),
+      description: descriptionSchema,
       latitude: coordinateSchema(-90, 90, "Latitude"),
       longitude: coordinateSchema(-180, 180, "Longitude"),
       photoUrl: z.string().trim().url("URL foto tidak valid").max(500).nullable().optional(),

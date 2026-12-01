@@ -1,21 +1,19 @@
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
-import { ApiError } from "@/lib/api";
-import { requestBackendApi } from "@/lib/backend-api";
-import {
-  operatorCookieOptions,
-  refreshOperatorSessionOnce,
-} from "@/lib/operator-auth";
-import {
-  OPERATOR_ACCESS_COOKIE,
-  OPERATOR_REFRESH_COOKIE,
-  OPERATOR_SESSION_COOKIE,
-} from "@/lib/operator-session";
 import type {
   OperatorEducationItem,
   OperatorEducationStatus,
 } from "@/lib/operator-education";
-import type { PaginationMeta } from "@/types/api";
+
+/**
+ * Bagian khusus edukasi dari BFF operator. Helper request/response generik
+ * berada di `operator-api-server.ts`; di-re-export di sini agar pemanggil lama
+ * (Route Handler edukasi) tidak perlu berubah.
+ */
+export {
+  operatorApiErrorResponse,
+  operatorApiResponse,
+  operatorBackendRequest,
+  type OperatorSessionTokens,
+} from "@/lib/operator-api-server";
 
 /** Bentuk record `EducationContent` dari backend (termasuk relasi createdBy). */
 export type BackendEducationRecord = {
@@ -119,64 +117,4 @@ export function toOperatorEducationItem(
     updatedAt: new Date(record.updatedAt).toISOString(),
     authorName: record.createdBy?.name ?? "Operator RW XI",
   };
-}
-
-/** Response JSON + cookie sesi baru bila terjadi rotasi token. */
-export function operatorApiResponse(
-  body: unknown,
-  {
-    status = 200,
-    refreshed = null,
-  }: { status?: number; refreshed?: OperatorSessionTokens | null } = {},
-) {
-  const response = NextResponse.json(body, {
-    status,
-    headers: { "Cache-Control": "no-store" },
-  });
-
-  if (refreshed) {
-    const options = operatorCookieOptions();
-    response.cookies.set(OPERATOR_SESSION_COOKIE, "1", options);
-    response.cookies.set(OPERATOR_ACCESS_COOKIE, refreshed.accessToken, options);
-    response.cookies.set(
-      OPERATOR_REFRESH_COOKIE,
-      refreshed.refreshToken,
-      options,
-    );
-  }
-
-  return response;
-}
-
-export function operatorApiErrorResponse(error: unknown) {
-  const isApiError = error instanceof ApiError;
-  const status = isApiError ? (error.status === 0 ? 502 : error.status) : 500;
-
-  if (!isApiError) {
-    console.error("[OperatorEducation]", error);
-  }
-
-  const response = NextResponse.json(
-    {
-      success: false,
-      message: isApiError
-        ? error.message
-        : "Terjadi kesalahan pada server.",
-      error: {
-        code: isApiError ? (error.code ?? "API_ERROR") : "INTERNAL_ERROR",
-      },
-    },
-    { status, headers: { "Cache-Control": "no-store" } },
-  );
-
-  // Refresh token sudah tidak berlaku: bersihkan sesi agar proxy mengarahkan
-  // pengguna kembali ke halaman masuk.
-  if (isApiError && error.status === 401) {
-    const expiredOptions = operatorCookieOptions(0);
-    response.cookies.set(OPERATOR_SESSION_COOKIE, "", expiredOptions);
-    response.cookies.set(OPERATOR_ACCESS_COOKIE, "", expiredOptions);
-    response.cookies.set(OPERATOR_REFRESH_COOKIE, "", expiredOptions);
-  }
-
-  return response;
 }

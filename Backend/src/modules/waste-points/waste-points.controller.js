@@ -21,6 +21,16 @@ export async function listForKader(req, res) {
   });
 }
 
+export async function getById(req, res) {
+  const point = await wastePointsService.getWastePointById(
+    req.validated.params.id,
+  );
+  return sendSuccess(res, {
+    message: "Detail titik sampah berhasil diambil",
+    data: point,
+  });
+}
+
 export async function create(req, res) {
   const point = await wastePointsService.createWastePoint(req.validated.body, req.user.id);
   return sendSuccess(res, {
