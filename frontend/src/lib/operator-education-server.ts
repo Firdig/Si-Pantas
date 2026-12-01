@@ -29,6 +29,79 @@ export type BackendEducationRecord = {
   createdBy?: { id: string; name: string; username: string } | null;
 };
 
+export type OperatorSessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+};
+
+type OperatorBackendResult<T> = {
+  data: T;
+  meta?: PaginationMeta;
+  message?: string;
+  refreshed: OperatorSessionTokens | null;
+};
+
+/**
+ * Request ke API operator backend dengan access token dari cookie httpOnly.
+ *
+ * Bila access token kedaluwarsa, refresh token dipakai (sekali saja per token,
+ * lihat `refreshOperatorSessionOnce`) lalu request diulang. Token hasil rotasi
+ * dikembalikan lewat `refreshed` agar Route Handler bisa memasang cookie baru.
+ */
+export async function operatorBackendRequest<T>(
+  path: string,
+  init: RequestInit | (() => RequestInit) = {},
+): Promise<OperatorBackendResult<T>> {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get(OPERATOR_ACCESS_COOKIE)?.value;
+  const refreshToken = cookieStore.get(OPERATOR_REFRESH_COOKIE)?.value;
+
+  if (!accessToken) {
+    throw new ApiError(
+      "Sesi tidak ditemukan. Silakan login kembali.",
+      401,
+      "UNAUTHORIZED",
+    );
+  }
+
+  async function send(token: string) {
+    const resolvedInit = typeof init === "function" ? init() : init;
+    const headers = new Headers(resolvedInit.headers);
+    headers.set("Authorization", `Bearer ${token}`);
+
+    const { payload } = await requestBackendApi(path, {
+      ...resolvedInit,
+      headers,
+    });
+
+    return {
+      data: payload.data as T,
+      meta: payload.meta as PaginationMeta | undefined,
+      message: payload.message,
+    };
+  }
+
+  try {
+    return { ...(await send(accessToken)), refreshed: null };
+  } catch (error) {
+    if (
+      !(error instanceof ApiError) ||
+      error.status !== 401 ||
+      !refreshToken
+    ) {
+      throw error;
+    }
+
+    const session = await refreshOperatorSessionOnce(refreshToken);
+    const tokens: OperatorSessionTokens = {
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+    };
+
+    return { ...(await send(tokens.accessToken)), refreshed: tokens };
+  }
+}
+
 export function toOperatorEducationItem(
   record: BackendEducationRecord,
 ): OperatorEducationItem {

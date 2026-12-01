@@ -54,6 +54,7 @@ export function EdukasiEditLoader({ id }: { id: string }) {
           return;
         }
 
+        setError(null);
         setItem(payload.data);
       } catch {
         if (aktif) {
@@ -100,5 +101,11 @@ export function EdukasiEditLoader({ id }: { id: string }) {
     );
   }
 
-  return <EdukasiForm item={item} />;
+  return (
+    <EdukasiForm
+      key={`${item.id}:${item.updatedAt}:${item.status}`}
+      item={item}
+      onSaved={setItem}
+    />
+  );
 }

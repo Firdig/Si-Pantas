@@ -15,8 +15,10 @@ import publicRoutes from "./modules/public/public.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
 import tpsContactsRoutes from "./modules/tps-contacts/tps-contacts.routes.js";
 import educationRoutes from "./modules/education/education.routes.js";
+import uploadsRoutes from "./modules/uploads/uploads.routes.js";
 import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import activityLogsRoutes from "./modules/activity-logs/activity-logs.routes.js";
+import { UPLOAD_ROOT } from "./services/storage.service.js";
 import {
   kaderWastePointsRouter,
   operatorWastePointsRouter,
@@ -30,7 +32,11 @@ import {
 const app = express();
 
 // Security & HTTP middlewares
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 app.use(
   cors({
     origin(origin, callback) {
@@ -49,6 +55,20 @@ app.use(cookieParser());
 if (env.NODE_ENV !== "test") {
   app.use(morgan(env.IS_PRODUCTION ? "combined" : "dev"));
 }
+
+// Static uploaded assets (education posters, etc.)
+app.use(
+  "/uploads",
+  express.static(UPLOAD_ROOT, {
+    index: false,
+    dotfiles: "ignore",
+    maxAge: "365d",
+    immutable: true,
+    setHeaders(res) {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  })
+);
 
 // Health check endpoint
 app.get("/health", async (_req, res) => {
@@ -102,6 +122,7 @@ operatorRouter.use("/reports", reportsRouter);
 operatorRouter.use("/report-groups", reportGroupsRouter);
 operatorRouter.use("/waste-points", operatorWastePointsRouter);
 operatorRouter.use("/education", educationRoutes);
+operatorRouter.use("/uploads", uploadsRoutes);
 operatorRouter.use("/users", usersRoutes);
 operatorRouter.use("/collection-tasks", operatorCollectionTasksRouter);
 operatorRouter.use("/tps-contacts", tpsContactsRoutes);
