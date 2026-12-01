@@ -1,5 +1,25 @@
 import { z } from "zod";
 import { paginationFields, uuidParamSchema } from "../../utils/pagination.js";
+import { isManagedUploadUrl } from "../../services/storage.service.js";
+
+const photoUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (value) => {
+      if (isManagedUploadUrl(value)) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL atau path foto tidak valid" }
+  )
+  .nullable()
+  .optional();
 
 const coordinateSchema = (min, max, label) =>
   z.coerce
@@ -44,7 +64,7 @@ export const createWastePointSchema = {
     description: descriptionSchema,
     latitude: coordinateSchema(-90, 90, "Latitude"),
     longitude: coordinateSchema(-180, 180, "Longitude"),
-    photoUrl: z.string().trim().url("URL foto tidak valid").max(500).nullable().optional(),
+    photoUrl: photoUrlSchema,
     isActive: z.boolean().optional().default(true),
   }),
 };
@@ -60,7 +80,7 @@ export const updateWastePointSchema = {
       description: descriptionSchema,
       latitude: coordinateSchema(-90, 90, "Latitude"),
       longitude: coordinateSchema(-180, 180, "Longitude"),
-      photoUrl: z.string().trim().url("URL foto tidak valid").max(500).nullable().optional(),
+      photoUrl: photoUrlSchema,
       isActive: z.boolean().optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {

@@ -18,3 +18,23 @@ export async function uploadEducationImage(req, res) {
     data: saved,
   });
 }
+
+export async function uploadWastePointPhoto(req, res) {
+  if (!req.file) {
+    throw new BadRequestError("File foto wajib dipilih");
+  }
+
+  const saved = await saveImage({
+    buffer: req.file.buffer,
+    folder: "waste-points",
+  });
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: "Foto titik sampah berhasil diunggah",
+    data: {
+      ...saved,
+      photoUrl: saved.imageUrl,
+    },
+  });
+}

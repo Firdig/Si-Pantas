@@ -5,5 +5,6 @@ import { uploadSingleImage } from "../../middlewares/upload.js";
 const router = Router();
 
 router.post("/education", uploadSingleImage, uploadsController.uploadEducationImage);
+router.post("/waste-points", uploadSingleImage, uploadsController.uploadWastePointPhoto);
 
 export default router;

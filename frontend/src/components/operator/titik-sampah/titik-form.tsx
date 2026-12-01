@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/cn";
 import type { OperatorWastePoint } from "@/lib/operator-waste-points";
 
 type TitikFormProps = {
@@ -15,11 +16,34 @@ const inputClass =
 
 const labelClass = "text-[12px] font-semibold text-ink";
 
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_SIZE_BYTES = 3 * 1024 * 1024;
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 type SaveResponse = {
   success?: boolean;
   message?: string;
   data?: OperatorWastePoint;
 };
+
+type UploadResponse = {
+  success?: boolean;
+  message?: string;
+  data?: {
+    photoUrl?: string;
+    imageUrl?: string;
+    filename: string;
+    mimeType: string;
+    size: number;
+  };
+};
+
+type SavingStage = null | "uploading" | "saving";
 
 /** Angka kosong/whitespace dianggap null (backend menerima koordinat null). */
 function parseCoordinate(value: string): number | null {
@@ -31,12 +55,14 @@ function parseCoordinate(value: string): number | null {
 /**
  * Form tambah/ubah titik sampah.
  *
- * Field mengikuti kontrak backend `POST`/`PATCH /api/v1/operator/waste-points`
- * (name, address, description, latitude, longitude, photoUrl, isActive).
- * Penyimpanan lewat BFF `/api/operator/waste-points` agar token tetap httpOnly.
+ * Jika operator memilih file foto baru, file diunggah terlebih dahulu lewat
+ * `POST /api/operator/uploads/waste-points` saat tombol simpan ditekan, lalu
+ * data titik disimpan lewat BFF `/api/operator/waste-points`.
  */
 export function TitikForm({ point }: TitikFormProps) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const localPreviewRef = useRef<string | null>(null);
 
   const [name, setName] = useState(point?.name ?? "");
   const [address, setAddress] = useState(point?.address ?? "");
@@ -54,9 +80,64 @@ export function TitikForm({ point }: TitikFormProps) {
       ? String(point.longitude)
       : "",
   );
-  const [photoUrl, setPhotoUrl] = useState(point?.photoUrl ?? "");
+  const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(
+    point?.photoUrl ?? null,
+  );
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [savingStage, setSavingStage] = useState<SavingStage>(null);
+
+  const loading = savingStage !== null;
+  const previewUrl = localPreviewUrl ?? existingPhotoUrl;
+
+  function replaceLocalPreview(nextUrl: string | null) {
+    if (localPreviewRef.current) {
+      URL.revokeObjectURL(localPreviewRef.current);
+    }
+    localPreviewRef.current = nextUrl;
+    setLocalPreviewUrl(nextUrl);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewRef.current) {
+        URL.revokeObjectURL(localPreviewRef.current);
+        localPreviewRef.current = null;
+      }
+    };
+  }, []);
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setError("Format foto tidak didukung. Pilih file JPG, PNG, atau WebP.");
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      setError("Ukuran foto terlalu besar. Maksimal 3 MB.");
+      event.target.value = "";
+      return;
+    }
+
+    setError(null);
+    setSelectedFile(file);
+    replaceLocalPreview(URL.createObjectURL(file));
+  }
+
+  function handleRemovePhoto() {
+    setSelectedFile(null);
+    setExistingPhotoUrl(null);
+    replaceLocalPreview(null);
+    setError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
 
   async function simpan() {
     if (loading) return;
@@ -64,7 +145,6 @@ export function TitikForm({ point }: TitikFormProps) {
     const nama = name.trim();
     const alamat = address.trim();
     const deskripsi = description.trim();
-    const foto = photoUrl.trim();
     const lat = parseCoordinate(latitude);
     const lon = parseCoordinate(longitude);
 
@@ -88,19 +168,54 @@ export function TitikForm({ point }: TitikFormProps) {
       return;
     }
 
-    if (foto) {
-      try {
-        new URL(foto);
-      } catch {
-        setError("URL foto tidak valid. Gunakan tautan lengkap (https://…).");
-        return;
-      }
-    }
-
     setError(null);
-    setLoading(true);
 
     try {
+      let photoUrl: string | null = existingPhotoUrl;
+
+      if (selectedFile) {
+        setSavingStage("uploading");
+        const formData = new FormData();
+        formData.append("image", selectedFile);
+
+        const uploadResponse = await fetch("/api/operator/uploads/waste-points", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (uploadResponse.status === 401) {
+          router.replace("/masuk");
+          router.refresh();
+          return;
+        }
+
+        const uploadPayload = (await uploadResponse.json().catch(() => null)) as
+          | UploadResponse
+          | null;
+
+        const uploadedUrl =
+          uploadPayload?.data?.photoUrl ?? uploadPayload?.data?.imageUrl;
+
+        if (!uploadResponse.ok || !uploadPayload?.success || !uploadedUrl) {
+          setError(
+            uploadPayload?.message ??
+              "Gagal mengunggah foto. Periksa file lalu coba lagi.",
+          );
+          setSavingStage(null);
+          return;
+        }
+
+        photoUrl = uploadedUrl;
+        setExistingPhotoUrl(photoUrl);
+        setSelectedFile(null);
+        replaceLocalPreview(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      }
+
+      setSavingStage("saving");
+
       const response = await fetch(
         point
           ? `/api/operator/waste-points/${encodeURIComponent(point.id)}`
@@ -114,7 +229,7 @@ export function TitikForm({ point }: TitikFormProps) {
             description: deskripsi || null,
             latitude: lat,
             longitude: lon,
-            photoUrl: foto || null,
+            photoUrl,
             isActive: status === "true",
           }),
         },
@@ -132,7 +247,7 @@ export function TitikForm({ point }: TitikFormProps) {
 
       if (!response.ok || !payload?.success) {
         setError(payload?.message ?? "Gagal menyimpan titik sampah.");
-        setLoading(false);
+        setSavingStage(null);
         return;
       }
 
@@ -142,7 +257,7 @@ export function TitikForm({ point }: TitikFormProps) {
       setError(
         "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
       );
-      setLoading(false);
+      setSavingStage(null);
     }
   }
 
@@ -151,9 +266,6 @@ export function TitikForm({ point }: TitikFormProps) {
       onSubmit={(event) => {
         event.preventDefault();
         void simpan();
-        setTimeout(() => {
-          setLoading(false)
-        }, 1000)
       }}
       className="mt-4 max-w-[900px] rounded-xl border border-line-strong bg-surface p-5"
     >
@@ -261,27 +373,64 @@ export function TitikForm({ point }: TitikFormProps) {
           <legend className="px-1 text-[12px] font-semibold text-ink">
             Foto titik
           </legend>
-          <p className="text-[11px] text-ink-subtle">
-            Tempel URL foto publik. Unggah file belum tersedia di backend.
+          <p className="text-[11px] leading-relaxed text-ink-subtle">
+            Unggah foto berformat JPG, PNG, atau WebP (maks. 3 MB). Foto
+            membantu warga mengenali lokasi titik. Opsional.
           </p>
 
-          <input
-            id="foto-titik"
-            type="url"
-            value={photoUrl}
-            onChange={(event) => setPhotoUrl(event.target.value)}
-            placeholder="https://contoh.com/foto-titik.jpg"
-            maxLength={500}
-            className={`mt-2 ${inputClass}`}
-          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="foto-titik"
+              className={cn(
+                "inline-flex min-h-9 cursor-pointer items-center justify-center rounded-[8px] border border-line-strong bg-surface px-3 text-[12px] font-semibold text-ink transition-colors hover:border-brand hover:text-brand",
+                loading && "pointer-events-none opacity-60",
+              )}
+            >
+              {previewUrl ? "Ganti Foto" : "Pilih Foto"}
+            </label>
 
-          {photoUrl.trim() ? (
-            // eslint-disable-next-line @next/next/no-img-element -- pratinjau URL bebas
-            <img
-              src={photoUrl.trim()}
-              alt="Pratinjau foto titik"
-              className="mt-2 h-[120px] w-full rounded-lg object-cover"
+            {previewUrl ? (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleRemovePhoto}
+                className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-[#e2b3ae] bg-surface px-3 text-[12px] font-semibold text-[#b93b32] transition-colors hover:bg-[#fdeceb] disabled:cursor-wait disabled:opacity-60"
+              >
+                Hapus Foto
+              </button>
+            ) : null}
+
+            <input
+              ref={fileInputRef}
+              id="foto-titik"
+              name="image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={loading}
+              onChange={handleFileChange}
+              className="sr-only"
             />
+          </div>
+
+          {selectedFile ? (
+            <p className="mt-2 truncate text-[11px] text-ink-muted">
+              Dipilih: {selectedFile.name} ({formatFileSize(selectedFile.size)})
+            </p>
+          ) : existingPhotoUrl ? (
+            <p className="mt-2 truncate text-[11px] text-ink-muted">
+              Menggunakan foto tersimpan. Pilih file baru untuk mengganti.
+            </p>
+          ) : null}
+
+          {previewUrl ? (
+            <div className="mt-2 flex justify-center rounded-lg bg-[#f7f8f6] p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Pratinjau file lokal (blob:) atau unggahan backend mengikuti rasio asli */}
+              <img
+                src={previewUrl}
+                alt="Pratinjau foto titik"
+                className="block h-auto max-h-[360px] w-auto max-w-full rounded-lg border border-line bg-[#f1f3f0]"
+              />
+            </div>
           ) : null}
         </fieldset>
       </div>
@@ -296,11 +445,13 @@ export function TitikForm({ point }: TitikFormProps) {
           disabled={loading}
           className="inline-flex min-h-[40px] items-center justify-center rounded-[8px] bg-brand px-4 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
         >
-          {loading
-            ? "Menyimpan…"
-            : point
-              ? "Simpan Perubahan"
-              : "Simpan Titik"}
+          {savingStage === "uploading"
+            ? "Mengunggah foto…"
+            : savingStage === "saving"
+              ? "Menyimpan…"
+              : point
+                ? "Simpan Perubahan"
+                : "Simpan Titik"}
         </button>
 
         <Link

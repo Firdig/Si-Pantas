@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database.js";
 import { buildPaginationMeta, getPaginationOffsets } from "../../utils/pagination.js";
 import { NotFoundError } from "../../utils/app-error.js";
+import { deleteManagedFile } from "../../services/storage.service.js";
 
 /**
  * Status laporan yang masih dianggap aktif. Sama dengan
@@ -134,6 +135,14 @@ export async function updateWastePoint(id, data, actorId) {
 
     return point;
   });
+
+  if (
+    data.photoUrl !== undefined &&
+    existing.photoUrl &&
+    existing.photoUrl !== updated.photoUrl
+  ) {
+    await deleteManagedFile(existing.photoUrl);
+  }
 
   return serializeWastePoint(updated);
 }
