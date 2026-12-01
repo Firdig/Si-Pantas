@@ -20,11 +20,11 @@ export function PointCard({
   const status = pointConditionDisplay[point.condition];
 
   return (
-    <li id={`titik-${point.id}`}>
+    <li id={`titik-${point.id}`} className="h-full">
       <article
         onMouseEnter={onSelect}
         className={cn(
-          "rounded-xl border bg-surface p-4 transition-colors",
+          "flex h-full flex-col rounded-xl border bg-surface p-4 transition-colors",
           active ? "border-brand" : "border-line",
         )}
       >
@@ -41,13 +41,15 @@ export function PointCard({
 
         <p className="mt-1.5 text-caption text-ink-muted">{lastUpdatedLabel}</p>
 
-        <Link
-          href={`/peta/${point.id}`}
-          onFocus={onSelect}
-          className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-[10px] border-2 border-brand bg-surface px-4 text-body font-semibold text-brand transition-colors hover:bg-brand-tint"
-        >
-          Lihat Detail
-        </Link>
+        <div className="mt-auto pt-3">
+          <Link
+            href={`/peta/${point.id}`}
+            onFocus={onSelect}
+            className="inline-flex min-h-[52px] w-full items-center justify-center rounded-[10px] border-2 border-brand bg-surface px-4 text-body font-semibold text-brand transition-colors hover:bg-brand-tint"
+          >
+            Lihat Detail
+          </Link>
+        </div>
       </article>
     </li>
   );
