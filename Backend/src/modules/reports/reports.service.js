@@ -15,6 +15,42 @@ const STATUS_LABELS = {
   COMPLETED: "Selesai",
 };
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/**
+ * Menghitung batas awal rentang waktu (dalam UTC) berdasarkan zona waktu WIB
+ * (Asia/Jakarta, UTC+7) untuk filter periode daftar laporan.
+ */
+function getPeriodStartDate(period, now = new Date()) {
+  const wibNow = new Date(now.getTime() + WIB_OFFSET_MS);
+  const year = wibNow.getUTCFullYear();
+  const month = wibNow.getUTCMonth();
+  const date = wibNow.getUTCDate();
+
+  let startWibMs;
+  switch (period) {
+    case "daily":
+      startWibMs = Date.UTC(year, month, date);
+      break;
+    case "weekly": {
+      const dayOfWeek = wibNow.getUTCDay();
+      const daysSinceMonday = (dayOfWeek + 6) % 7;
+      startWibMs = Date.UTC(year, month, date - daysSinceMonday);
+      break;
+    }
+    case "monthly":
+      startWibMs = Date.UTC(year, month, 1);
+      break;
+    case "yearly":
+      startWibMs = Date.UTC(year, 0, 1);
+      break;
+    default:
+      return null;
+  }
+
+  return new Date(startWibMs - WIB_OFFSET_MS);
+}
+
 function serializeReport(report) {
   return {
     ...report,
@@ -231,6 +267,12 @@ export async function listReports(query) {
   const where = {};
 
   if (query.status) where.status = query.status;
+  if (query.period) {
+    const startDate = getPeriodStartDate(query.period);
+    if (startDate) {
+      where.createdAt = { gte: startDate };
+    }
+  }
   if (query.wastePointId) where.wastePointId = query.wastePointId;
   if (query.groupId) where.groupId = query.groupId;
   if (query.search) {
@@ -294,6 +336,12 @@ export async function getReportById(id) {
           createdBy: {
             select: { id: true, name: true, role: true },
           },
+          reports: {
+            select: {
+              id: true,
+              status: true,
+            },
+          },
           collectionTask: {
             select: {
               id: true,
@@ -304,6 +352,16 @@ export async function getReportById(id) {
               revokedAt: true,
               tpsContact: {
                 select: { id: true, name: true },
+              },
+              whatsappLogs: {
+                select: {
+                  id: true,
+                  status: true,
+                  sentAt: true,
+                  createdAt: true,
+                },
+                orderBy: { createdAt: "desc" },
+                take: 1,
               },
             },
           },
@@ -334,5 +392,25 @@ export async function getReportById(id) {
     throw new NotFoundError("Laporan tidak ditemukan");
   }
 
-  return serializeReport(report);
+  const groupReports = report.group?.reports ?? [];
+  const groupProgress = {
+    completed: groupReports.filter((item) => item.status === "COMPLETED").length,
+    total: groupReports.length,
+  };
+
+  const sanitizedGroup = report.group
+    ? {
+        id: report.group.id,
+        groupCode: report.group.groupCode,
+        createdAt: report.group.createdAt,
+        createdBy: report.group.createdBy,
+        collectionTask: report.group.collectionTask,
+      }
+    : undefined;
+
+  return serializeReport({
+    ...report,
+    group: sanitizedGroup,
+    groupProgress,
+  });
 }

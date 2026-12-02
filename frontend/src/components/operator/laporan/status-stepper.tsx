@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { cn } from "@/lib/cn";
-import type { OperatorReportStatus } from "@/lib/mock/operator/laporan";
+import type { OperatorReportStatus } from "@/lib/operator-reports";
 import { operatorReportSteps } from "@/lib/status";
 
 /** Warna lingkaran langkah aktif, mengikuti status laporan. */

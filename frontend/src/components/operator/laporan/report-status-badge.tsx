@@ -1,4 +1,4 @@
-import type { OperatorReportStatus } from "@/lib/mock/operator/laporan";
+import type { OperatorReportStatus } from "@/lib/operator-reports";
 import { cn } from "@/lib/cn";
 import { operatorReportStatusDisplay } from "@/lib/status";
 

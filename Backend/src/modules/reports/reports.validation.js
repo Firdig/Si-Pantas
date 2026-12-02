@@ -36,6 +36,7 @@ export const listReportsSchema = {
   query: z.object({
     ...paginationFields,
     status: z.enum(["PENDING", "IN_PROGRESS", "COMPLETED"]).optional(),
+    period: z.enum(["daily", "weekly", "monthly", "yearly"]).optional(),
     wastePointId: z.string().uuid().optional(),
     groupId: z.string().uuid().optional(),
     search: z.string().trim().max(120).optional(),

@@ -1,14 +1,27 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import type { OperatorReportPeriodParam } from "@/lib/operator-reports";
 
-const periods = ["Harian", "Mingguan", "Bulanan", "Tahunan"] as const;
+const periods = ["Semua", "Harian", "Mingguan", "Bulanan", "Tahunan"] as const;
 
 export type ReportPeriod = (typeof periods)[number];
 
+/** Pemetaan label UI periode ke parameter query backend. */
+export const reportPeriodParam: Record<
+  ReportPeriod,
+  OperatorReportPeriodParam | undefined
+> = {
+  Semua: undefined,
+  Harian: "daily",
+  Mingguan: "weekly",
+  Bulanan: "monthly",
+  Tahunan: "yearly",
+};
+
 /**
- * Pemilih periode laporan. Sesuai keputusan awal, ini masih **tampilan saja**:
- * memilih periode hanya mengubah tampilan, belum menyaring data.
+ * Pemilih periode laporan. Memilih periode menyaring data laporan langsung
+ * dari backend berdasarkan rentang waktu WIB.
  */
 export function ReportPeriodFilter({
   value,
