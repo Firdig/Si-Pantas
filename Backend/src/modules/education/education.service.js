@@ -1,6 +1,13 @@
 import { prisma } from "../../config/database.js";
 import { buildPaginationMeta, getPaginationOffsets } from "../../utils/pagination.js";
 import { ConflictError, NotFoundError } from "../../utils/app-error.js";
+import { deleteManagedFile } from "../../services/storage.service.js";
+
+const educationInclude = {
+  createdBy: {
+    select: { id: true, name: true, username: true },
+  },
+};
 
 function toSlug(title) {
   return title
@@ -49,11 +56,7 @@ export async function listEducation(query) {
   const [items, total] = await Promise.all([
     prisma.educationContent.findMany({
       where,
-      include: {
-        createdBy: {
-          select: { id: true, name: true, username: true },
-        },
-      },
+      include: educationInclude,
       orderBy: { createdAt: "desc" },
       skip,
       take,
@@ -65,6 +68,19 @@ export async function listEducation(query) {
     items,
     meta: buildPaginationMeta({ page, limit, total }),
   };
+}
+
+export async function getEducationById(id) {
+  const item = await prisma.educationContent.findUnique({
+    where: { id },
+    include: educationInclude,
+  });
+
+  if (!item) {
+    throw new NotFoundError("Konten edukasi tidak ditemukan");
+  }
+
+  return item;
 }
 
 export async function createEducation(data, actorId) {
@@ -88,6 +104,7 @@ export async function createEducation(data, actorId) {
         imageUrl: data.imageUrl ?? null,
         status: data.status ?? "DRAFT",
       },
+      include: educationInclude,
     });
 
     await tx.activityLog.create({
@@ -115,10 +132,11 @@ export async function updateEducation(id, data, actorId) {
     if (dup) throw new ConflictError("Slug konten edukasi sudah digunakan");
   }
 
-  return prisma.$transaction(async (tx) => {
-    const updated = await tx.educationContent.update({
+  const updated = await prisma.$transaction(async (tx) => {
+    const record = await tx.educationContent.update({
       where: { id },
       data,
+      include: educationInclude,
     });
 
     await tx.activityLog.create({
@@ -127,10 +145,20 @@ export async function updateEducation(id, data, actorId) {
         actorType: "OPERATOR",
         action: "EDUCATION_UPDATE",
         entityType: "EDUCATION_CONTENT",
-        entityId: updated.id,
+        entityId: record.id,
       },
     });
 
-    return updated;
+    return record;
   });
+
+  if (
+    data.imageUrl !== undefined &&
+    existing.imageUrl &&
+    existing.imageUrl !== updated.imageUrl
+  ) {
+    await deleteManagedFile(existing.imageUrl);
+  }
+
+  return updated;
 }

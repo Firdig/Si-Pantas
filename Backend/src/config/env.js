@@ -25,6 +25,9 @@ const envSchema = z.object({
   WHATSAPP_PROVIDER: z.string().default("mock"),
   WHATSAPP_API_KEY: z.string().optional().default(""),
   WHATSAPP_API_URL: z.string().optional().default(""),
+
+  UPLOAD_DIR: z.string().trim().min(1).default("uploads"),
+  UPLOAD_MAX_FILE_SIZE_MB: z.coerce.number().positive().max(20).default(3),
 });
 
 const parsed = envSchema.safeParse(process.env);

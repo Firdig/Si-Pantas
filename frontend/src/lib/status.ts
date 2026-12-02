@@ -199,9 +199,9 @@ export const tpsReportStatusDisplay: Record<
 };
 
 /**
- * Status materi edukasi di area operator. `INACTIVE` belum ada di enum
- * `EducationStatus` backend, jadi perlu ditambahkan agar tombol
- * "Nonaktifkan" bisa tersimpan.
+ * Status materi edukasi di area operator. `INACTIVE` = konten tetap
+ * tersimpan tetapi tidak dibaca halaman publik (publik hanya mengambil
+ * `PUBLISHED`).
  */
 export const operatorEducationStatusDisplay: Record<
   "DRAFT" | "PUBLISHED" | "INACTIVE",

@@ -2,6 +2,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { ApiError, apiGet } from "@/lib/api";
+import { EDUKASI_CACHE_TAG } from "@/lib/cache-tags";
 import type { EducationDetail, EducationSummary } from "@/types/api";
 
 /**
@@ -19,7 +20,7 @@ import type { EducationDetail, EducationSummary } from "@/types/api";
  * setelah masa `cacheLife` habis (±1 menit).
  */
 
-const CACHE_TAG = "edukasi";
+const CACHE_TAG = EDUKASI_CACHE_TAG;
 
 /** Maksimum `limit` yang diizinkan backend. */
 const MAKS_ARTIKEL = 100;

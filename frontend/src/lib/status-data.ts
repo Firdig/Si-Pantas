@@ -2,6 +2,7 @@
 
 import { cacheLife, cacheTag } from "next/cache";
 import { ApiError, apiGet } from "@/lib/api";
+import { STATUS_LAPORAN_CACHE_TAG } from "@/lib/cache-tags";
 import type {
   PublicReportDetail,
   PublicReportSummary,
@@ -25,7 +26,7 @@ import type {
  * setiap kunjungan.
  */
 
-const CACHE_TAG = "status-laporan";
+const CACHE_TAG = STATUS_LAPORAN_CACHE_TAG;
 
 /** Maksimum `limit` yang diizinkan backend. */
 const MAKS_DATA = 100;

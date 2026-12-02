@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { paginationFields } from "../../utils/pagination.js";
+import { paginationFields, uuidParamSchema } from "../../utils/pagination.js";
+import { isManagedUploadUrl } from "../../services/storage.service.js";
 
 const slugSchema = z
   .string()
@@ -8,14 +9,37 @@ const slugSchema = z
   .max(180)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung (-)");
 
+const educationStatusSchema = z.enum(["DRAFT", "PUBLISHED", "INACTIVE"]);
+
+const imageUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (value) => {
+      if (isManagedUploadUrl(value)) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL atau path gambar tidak valid" }
+  )
+  .nullable()
+  .optional();
+
 export const listEducationSchema = {
   query: z.object({
     ...paginationFields,
-    status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
+    status: educationStatusSchema.optional(),
     category: z.string().trim().max(80).optional(),
     search: z.string().trim().max(120).optional(),
   }),
 };
+
+export const getEducationSchema = uuidParamSchema;
 
 export const createEducationSchema = {
   body: z.object({
@@ -23,8 +47,8 @@ export const createEducationSchema = {
     slug: slugSchema.optional(),
     content: z.string().trim().min(10, "Isi konten minimal 10 karakter"),
     category: z.string().trim().max(80).nullable().optional(),
-    imageUrl: z.string().trim().url("URL gambar tidak valid").max(500).nullable().optional(),
-    status: z.enum(["DRAFT", "PUBLISHED"]).optional().default("DRAFT"),
+    imageUrl: imageUrlSchema,
+    status: educationStatusSchema.optional().default("DRAFT"),
   }),
 };
 
@@ -38,8 +62,8 @@ export const updateEducationSchema = {
       slug: slugSchema.optional(),
       content: z.string().trim().min(10).optional(),
       category: z.string().trim().max(80).nullable().optional(),
-      imageUrl: z.string().trim().url("URL gambar tidak valid").max(500).nullable().optional(),
-      status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
+      imageUrl: imageUrlSchema,
+      status: educationStatusSchema.optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
       message: "Minimal satu field harus diisi untuk pembaruan",

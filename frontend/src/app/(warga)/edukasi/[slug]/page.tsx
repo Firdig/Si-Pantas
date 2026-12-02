@@ -89,25 +89,25 @@ export default async function DetailEdukasiPage({
           {artikel.title}
         </h2>
 
-        <div className="mt-6 overflow-hidden rounded-xl bg-[#eef1ec]">
-          {artikel.imageUrl ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- URL gambar berasal dari backend, host belum ditentukan */}
-              <img
-                src={artikel.imageUrl}
-                alt={`Ilustrasi: ${artikel.title}`}
-                className="aspect-[2.2/1] w-full object-cover"
-              />
-            </>
-          ) : (
+        {artikel.imageUrl ? (
+          <div className="mt-6 flex justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element -- URL gambar berasal dari backend, rasio mengikuti gambar asli */}
+            <img
+              src={artikel.imageUrl}
+              alt={`Ilustrasi: ${artikel.title}`}
+              className="block h-auto max-h-[85vh] w-auto max-w-full rounded-xl border border-line bg-[#eef1ec]"
+            />
+          </div>
+        ) : (
+          <div className="mt-6 overflow-hidden rounded-xl bg-[#eef1ec]">
             <div className="flex aspect-[2.2/1] items-center justify-center px-6">
               <p className="text-center text-caption text-ink-subtle">
                 Gambar materi akan ditampilkan di sini jika diunggah oleh
                 Operator.
               </p>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="mt-6 space-y-4 text-body leading-relaxed text-ink">
           {paragraf.map((bagian) => (

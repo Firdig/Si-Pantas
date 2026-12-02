@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  EdukasiTable,
-  type EducationRow,
-} from "@/components/operator/edukasi/edukasi-table";
+import { EdukasiTable } from "@/components/operator/edukasi/edukasi-table";
 import { OperatorPageHeader } from "@/components/operator/shell/operator-page-header";
-import { formatRelativeDay, formatTimeWib } from "@/lib/format";
-import { operatorEducation } from "@/lib/mock/operator/edukasi";
-import { MOCK_NOW } from "@/lib/mock/warga/titik";
 
 export const metadata: Metadata = {
   title: "Pusat Edukasi — Operator SI-PANTAS",
@@ -16,22 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function OperatorEdukasiPage() {
-  const rows: EducationRow[] = operatorEducation.map((item) => {
-    // "Hari ini, 09.15" · "Kemarin, 15.20" · "2 hari lalu"
-    const day = formatRelativeDay(item.updatedAt, MOCK_NOW);
-    const pakaiJam = day === "hari ini" || day === "kemarin";
-
-    return {
-      id: item.id,
-      title: item.title,
-      category: item.category,
-      status: item.status,
-      updatedLabel: `${day.charAt(0).toUpperCase()}${day.slice(1)}${
-        pakaiJam ? `, ${formatTimeWib(item.updatedAt)}` : ""
-      }`,
-    };
-  });
-
   return (
     <div className="px-4 py-5 sm:px-7 sm:py-6">
       <OperatorPageHeader
@@ -46,7 +24,7 @@ export default function OperatorEdukasiPage() {
         </Link>
       </OperatorPageHeader>
 
-      <EdukasiTable rows={rows} />
+      <EdukasiTable />
     </div>
   );
 }

@@ -11,14 +11,33 @@ type PetaExplorerProps = {
 
 /**
  * Satu-satunya pulau client pada halaman ini: menyinkronkan penanda peta
- * dengan kartu daftar titik di sebelahnya.
+ * dengan kartu daftar titik di bawahnya.
  */
 export function PetaExplorer({ points }: PetaExplorerProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [selectedPointId, setSelectedPointId] = useState<string | null>(null);
+
+  const selectedPoint =
+    points.find((point) => point.id === selectedPointId) ?? null;
+
+  function handleMapSelect(id: string) {
+    setActiveId(id);
+    setSelectedPointId(id);
+  }
+
+  function handleCloseSelected() {
+    setSelectedPointId(null);
+  }
 
   return (
-    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_345px] lg:gap-8">
-      <MapPanel points={points} activeId={activeId} onSelect={setActiveId} />
+    <div className="mt-8 space-y-8">
+      <MapPanel
+        points={points}
+        activeId={activeId}
+        selectedPoint={selectedPoint}
+        onSelect={handleMapSelect}
+        onCloseSelected={handleCloseSelected}
+      />
 
       <section aria-labelledby="daftar-titik-judul">
         <h2
@@ -28,7 +47,7 @@ export function PetaExplorer({ points }: PetaExplorerProps) {
           Daftar titik
         </h2>
 
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {points.map((point) => (
             <PointCard
               key={point.id}
