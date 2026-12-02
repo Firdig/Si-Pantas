@@ -146,6 +146,7 @@ export function TitikGrid() {
       setNotice(
         `Titik "${updated.name}" ${updated.isActive ? "diaktifkan" : "dinonaktifkan"}.`,
       );
+      router.refresh();
     } catch (updateError) {
       setItems(previous);
       setError(

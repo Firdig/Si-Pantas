@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
   BERANDA_WARGA_CACHE_TAG,
   PETA_TITIK_CACHE_TAG,
@@ -52,4 +52,7 @@ export function revalidateWastePointViews() {
   ]) {
     revalidateTag(tag, { expire: 0 });
   }
+
+  revalidatePath("/peta");
+  revalidatePath("/");
 }

@@ -22,6 +22,17 @@ import type { PointCondition, PublicWastePoint } from "@/types/api";
 
 const CACHE_TAG = PETA_TITIK_CACHE_TAG;
 
+/**
+ * Cache server 60 detik (dan langsung dibersihkan oleh `revalidateTag` saat
+ * operator mengubah/menonaktifkan titik), dengan `stale: 0` agar Client Router
+ * Cache tidak menahan daftar titik lama sampai 5 menit di browser.
+ */
+const PETA_CACHE_LIFE = {
+  stale: 0,
+  revalidate: 60,
+  expire: 3600,
+} as const;
+
 /** Maksimum `limit` yang diizinkan backend. */
 const MAKS_TITIK = 100;
 
@@ -62,7 +73,7 @@ export async function getDaftarTitikSampah(): Promise<{
   points: PetaPoint[];
   now: Date;
 }> {
-  cacheLife("minutes");
+  cacheLife(PETA_CACHE_LIFE);
   cacheTag(CACHE_TAG);
 
   try {
@@ -81,7 +92,7 @@ export async function getDaftarTitikSampah(): Promise<{
 export async function getTitikSampahById(
   id: string,
 ): Promise<{ point: PetaPoint; now: Date } | null> {
-  cacheLife("minutes");
+  cacheLife(PETA_CACHE_LIFE);
   cacheTag(CACHE_TAG);
 
   try {
