@@ -283,6 +283,41 @@ describe("Fase 3 — End-to-End Core Workflow & Security Tests", () => {
       (new Date(groupData.collectionTask.expiresAt).getTime() - Date.now()) / (1000 * 60 * 60);
     assert.ok(hoursDiff > 47.5 && hoursDiff <= 48.1, `Expiry harus ~48 jam, dapat ${hoursDiff}`);
 
+    // Detail laporan operator menyertakan log WhatsApp terbaru untuk riwayat
+    const detailWithWa = await api(
+      `/api/v1/operator/reports/${groupData.reports[0].id}`,
+      { token: operatorToken }
+    );
+    assert.equal(detailWithWa.status, 200);
+    assert.equal(detailWithWa.body.data.group.collectionTask.whatsappLogs[0].status, "SENT");
+
+    // Filter rentang tanggal inklusif (dipakai filter periode di frontend)
+    const nowMs = Date.now();
+    const inRange = await api(
+      `/api/v1/operator/reports?groupId=${groupData.id}` +
+        `&dateFrom=${encodeURIComponent(new Date(nowMs - 60 * 60 * 1000).toISOString())}` +
+        `&dateTo=${encodeURIComponent(new Date(nowMs + 60 * 60 * 1000).toISOString())}`,
+      { token: operatorToken }
+    );
+    assert.equal(inRange.status, 200);
+    assert.equal(inRange.body.meta.total, 3);
+
+    const outsideRange = await api(
+      `/api/v1/operator/reports?groupId=${groupData.id}` +
+        `&dateFrom=${encodeURIComponent(new Date(nowMs - 48 * 60 * 60 * 1000).toISOString())}` +
+        `&dateTo=${encodeURIComponent(new Date(nowMs - 24 * 60 * 60 * 1000).toISOString())}`,
+      { token: operatorToken }
+    );
+    assert.equal(outsideRange.status, 200);
+    assert.equal(outsideRange.body.meta.total, 0);
+
+    const invalidRange = await api(
+      `/api/v1/operator/reports?dateFrom=${encodeURIComponent(new Date(nowMs).toISOString())}` +
+        `&dateTo=${encodeURIComponent(new Date(nowMs - 60 * 60 * 1000).toISOString())}`,
+      { token: operatorToken }
+    );
+    assert.equal(invalidRange.status, 400);
+
     // Cegah duplikasi laporan aktif pada titik sampah yang sama
     const duplicateAttempt = await api("/api/v1/kader/report-groups", {
       method: "POST",

@@ -1,14 +1,18 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import {
+  REPORT_PERIODS,
+  type ReportPeriod,
+} from "@/lib/report-period";
 
-const periods = ["Harian", "Mingguan", "Bulanan", "Tahunan"] as const;
-
-export type ReportPeriod = (typeof periods)[number];
+export type { ReportPeriod };
 
 /**
- * Pemilih periode laporan. Sesuai keputusan awal, ini masih **tampilan saja**:
- * memilih periode hanya mengubah tampilan, belum menyaring data.
+ * Pemilih periode laporan.
+ *
+ * Nilai yang dipilih dipakai halaman daftar untuk menghitung rentang tanggal
+ * berjalan (WIB) yang dikirim ke backend, bukan sekadar tampilan.
  */
 export function ReportPeriodFilter({
   value,
@@ -28,7 +32,7 @@ export function ReportPeriodFilter({
         aria-label="Periode laporan"
         className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-1"
       >
-        {periods.map((period) => (
+        {REPORT_PERIODS.map((period) => (
           <button
             key={period}
             type="button"

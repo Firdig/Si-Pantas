@@ -233,6 +233,12 @@ export async function listReports(query) {
   if (query.status) where.status = query.status;
   if (query.wastePointId) where.wastePointId = query.wastePointId;
   if (query.groupId) where.groupId = query.groupId;
+  if (query.dateFrom || query.dateTo) {
+    where.createdAt = {
+      ...(query.dateFrom ? { gte: query.dateFrom } : {}),
+      ...(query.dateTo ? { lte: query.dateTo } : {}),
+    };
+  }
   if (query.search) {
     where.OR = [
       { reportCode: { contains: query.search, mode: "insensitive" } },
@@ -304,6 +310,19 @@ export async function getReportById(id) {
               revokedAt: true,
               tpsContact: {
                 select: { id: true, name: true },
+              },
+              // Log terbaru dipakai halaman detail untuk menampilkan riwayat
+              // "WhatsApp terkirim" tanpa perlu endpoint tambahan.
+              whatsappLogs: {
+                select: {
+                  id: true,
+                  status: true,
+                  sentAt: true,
+                  createdAt: true,
+                  errorMessage: true,
+                },
+                orderBy: { createdAt: "desc" },
+                take: 1,
               },
             },
           },
