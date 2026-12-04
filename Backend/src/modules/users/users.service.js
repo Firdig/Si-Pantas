@@ -43,7 +43,27 @@ export async function listUsers(query) {
   };
 }
 
-export async function createKader({ name, username, password }, actorId) {
+export async function getUserById(id) {
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: userSelect,
+  });
+
+  if (!user) {
+    throw new NotFoundError("Pengguna tidak ditemukan");
+  }
+
+  return user;
+}
+
+/**
+ * Membuat akun baru. `role` default KADER agar alur lama (pembuatan akun
+ * kader) tidak berubah; halaman Akun Operator mengirim "OPERATOR".
+ */
+export async function createUser(
+  { name, username, password, role = "KADER", isActive = true },
+  actorId,
+) {
   const existing = await prisma.user.findUnique({ where: { username } });
   if (existing) {
     throw new ConflictError("Username sudah digunakan");
@@ -57,8 +77,8 @@ export async function createKader({ name, username, password }, actorId) {
         name,
         username,
         passwordHash,
-        role: "KADER",
-        isActive: true,
+        role,
+        isActive,
       },
       select: userSelect,
     });
@@ -67,7 +87,7 @@ export async function createKader({ name, username, password }, actorId) {
       data: {
         userId: actorId,
         actorType: "OPERATOR",
-        action: "USER_CREATE_KADER",
+        action: role === "OPERATOR" ? "USER_CREATE_OPERATOR" : "USER_CREATE_KADER",
         entityType: "USER",
         entityId: created.id,
       },

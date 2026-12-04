@@ -28,6 +28,7 @@ export function LogoutButton({ onDone }: { onDone?: () => void }) {
       onDone?.();
       router.replace("/masuk");
       router.refresh();
+      setLoading(false);
     }
   }
 

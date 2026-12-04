@@ -10,11 +10,22 @@ export async function list(req, res) {
   });
 }
 
+export async function getById(req, res) {
+  const user = await usersService.getUserById(req.validated.params.id);
+  return sendSuccess(res, {
+    message: "Detail akun berhasil diambil",
+    data: user,
+  });
+}
+
 export async function create(req, res) {
-  const user = await usersService.createKader(req.validated.body, req.user.id);
+  const user = await usersService.createUser(req.validated.body, req.user.id);
   return sendSuccess(res, {
     statusCode: 201,
-    message: "Akun Kader berhasil dibuat",
+    message:
+      user.role === "OPERATOR"
+        ? "Akun Operator berhasil dibuat"
+        : "Akun Kader berhasil dibuat",
     data: user,
   });
 }

@@ -74,6 +74,7 @@ export function LoginForm() {
       setError(
         "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
       );
+    } finally {
       setLoading(false);
     }
   }

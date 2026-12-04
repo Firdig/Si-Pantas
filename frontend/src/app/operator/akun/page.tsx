@@ -1,13 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  AkunTable,
-  type AccountRow,
-} from "@/components/operator/akun/akun-table";
+import { AkunTable } from "@/components/operator/akun/akun-table";
 import { OperatorPageHeader } from "@/components/operator/shell/operator-page-header";
-import { formatRelativeDay } from "@/lib/format";
-import { operatorAccounts } from "@/lib/mock/operator/akun";
-import { MOCK_NOW } from "@/lib/mock/warga/titik";
 
 export const metadata: Metadata = {
   title: "Akun Operator — Operator SI-PANTAS",
@@ -16,18 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function OperatorAkunPage() {
-  const rows: AccountRow[] = operatorAccounts.map((account) => {
-    const day = formatRelativeDay(account.updatedAt, MOCK_NOW);
-
-    return {
-      id: account.id,
-      name: account.name,
-      username: account.username,
-      isActive: account.isActive,
-      lastActiveLabel: `${day.charAt(0).toUpperCase()}${day.slice(1)}`,
-    };
-  });
-
   return (
     <div className="px-4 py-5 sm:px-7 sm:py-6">
       <OperatorPageHeader
@@ -48,7 +30,7 @@ export default function OperatorAkunPage() {
         </div>
       </OperatorPageHeader>
 
-      <AkunTable rows={rows} />
+      <AkunTable />
     </div>
   );
 }
