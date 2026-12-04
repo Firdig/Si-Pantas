@@ -1,10 +1,13 @@
 import { z } from "zod";
-import { paginationFields } from "../../utils/pagination.js";
+import { paginationFields, uuidParamSchema } from "../../utils/pagination.js";
+
+/** Peran yang boleh dibuat/diubah lewat API operator. */
+const userRoleSchema = z.enum(["KADER", "OPERATOR"]);
 
 export const listUsersSchema = {
   query: z.object({
     ...paginationFields,
-    role: z.enum(["KADER", "OPERATOR"]).optional(),
+    role: userRoleSchema.optional(),
     isActive: z
       .enum(["true", "false"])
       .transform((v) => v === "true")
@@ -13,7 +16,9 @@ export const listUsersSchema = {
   }),
 };
 
-export const createKaderSchema = {
+export const getUserSchema = uuidParamSchema;
+
+export const createUserSchema = {
   body: z.object({
     name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
     username: z
@@ -23,6 +28,10 @@ export const createKaderSchema = {
       .max(60)
       .regex(/^[a-zA-Z0-9._-]+$/, "Username hanya boleh huruf, angka, titik, underscore, dan strip"),
     password: z.string().min(8, "Password minimal 8 karakter").max(200),
+    // Default KADER agar pemanggil lama (alur pembuatan akun kader) tetap
+    // berperilaku sama; halaman akun operator mengirim "OPERATOR" eksplisit.
+    role: userRoleSchema.optional().default("KADER"),
+    isActive: z.boolean().optional().default(true),
   }),
 };
 

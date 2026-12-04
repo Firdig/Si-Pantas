@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { OperatorReportStatus } from "@/lib/mock/operator/laporan";
+import type { OperatorReportStatus } from "@/lib/operator-reports";
 import {
   GroupBadge,
   ReportStatusBadge,

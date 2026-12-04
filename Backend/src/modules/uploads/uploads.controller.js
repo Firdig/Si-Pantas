@@ -38,3 +38,25 @@ export async function uploadWastePointPhoto(req, res) {
     },
   });
 }
+
+export async function uploadReportPhoto(req, res) {
+  if (!req.file) {
+    throw new BadRequestError("File foto laporan wajib dipilih");
+  }
+
+  const saved = await saveImage({
+    buffer: req.file.buffer,
+    folder: "reports",
+  });
+
+  return sendSuccess(res, {
+    statusCode: 201,
+    message: "Foto laporan berhasil diunggah",
+    data: {
+      ...saved,
+      // `storageKey` adalah nilai yang dikirim balik sebagai `photoKeys`
+      // saat membuat grup laporan.
+      storageKey: saved.imageUrl,
+    },
+  });
+}

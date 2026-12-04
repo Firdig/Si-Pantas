@@ -257,7 +257,8 @@ export function TitikForm({ point }: TitikFormProps) {
       setError(
         "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
       );
-      setSavingStage(null);
+    } finally {
+      setSavingStage(null)
     }
   }
 

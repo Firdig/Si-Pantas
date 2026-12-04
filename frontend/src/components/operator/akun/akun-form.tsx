@@ -1,31 +1,143 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { OperatorAccount } from "@/lib/mock/operator/akun";
+import type { OperatorAccount } from "@/lib/operator-account";
 
 const inputClass =
   "min-h-[40px] w-full rounded-[8px] border border-line-strong bg-surface px-3 text-[13px] text-ink placeholder:text-ink-subtle";
 
 const labelClass = "text-[12px] font-semibold text-ink";
 
+const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
+
+type SaveResponse = {
+  success?: boolean;
+  message?: string;
+  data?: OperatorAccount;
+};
+
 /**
- * Form tambah/edit akun operator. Field mengikuti kontrak backend
- * `POST /api/v1/operator/users` (name, username, password) dan
- * `PATCH /api/v1/operator/users/:id` (name, password, isActive).
+ * Form tambah/edit akun operator.
+ *
+ * Field mengikuti kontrak backend:
+ * - `POST /api/v1/operator/users` → name, username, password, role, isActive
+ * - `PATCH /api/v1/operator/users/:id` → name, password, isActive
+ *
+ * Username tidak dapat diubah setelah akun dibuat karena backend tidak
+ * menerimanya pada PATCH.
  */
 export function AkunForm({ account }: { account?: OperatorAccount }) {
+  const router = useRouter();
   const isEdit = Boolean(account);
-  const [notice, setNotice] = useState<string | null>(null);
+
+  const [name, setName] = useState(account?.name ?? "");
+  const [username, setUsername] = useState(account?.username ?? "");
   const [isActive, setIsActive] = useState(account?.isActive ?? true);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function simpan() {
+    if (loading) return;
+
+    const nama = name.trim();
+    const namaPengguna = username.trim();
+
+    if (nama.length < 2) {
+      setError("Nama minimal 2 karakter.");
+      return;
+    }
+
+    if (!isEdit) {
+      if (namaPengguna.length < 3) {
+        setError("Username minimal 3 karakter.");
+        return;
+      }
+
+      if (!USERNAME_PATTERN.test(namaPengguna)) {
+        setError(
+          "Username hanya boleh huruf, angka, titik, underscore, dan strip.",
+        );
+        return;
+      }
+    }
+
+    if (!isEdit && password.length < 8) {
+      setError("Kata sandi minimal 8 karakter.");
+      return;
+    }
+
+    if (isEdit && password.length > 0 && password.length < 8) {
+      setError("Kata sandi baru minimal 8 karakter.");
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      const body: Record<string, unknown> = {
+        name: nama,
+        isActive,
+      };
+
+      if (isEdit) {
+        if (password) body.password = password;
+      } else {
+        body.username = namaPengguna;
+        body.password = password;
+      }
+
+      const response = await fetch(
+        account
+          ? `/api/operator/users/${encodeURIComponent(account.id)}`
+          : "/api/operator/users",
+        {
+          method: account ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
+
+      if (response.status === 401) {
+        router.replace("/masuk");
+        router.refresh();
+        return;
+      }
+
+      const payload = (await response.json().catch(() => null)) as
+        | SaveResponse
+        | null;
+
+      if (!response.ok || !payload?.success) {
+        setError(payload?.message ?? "Gagal menyimpan akun operator.");
+        return;
+      }
+
+      // Cache Components mempertahankan state halaman lewat <Activity>, jadi
+      // form ini tidak di-unmount saat pindah ke daftar akun. Bersihkan state
+      // setelah sukses agar saat halaman edit dibuka lagi tombol tidak masih
+      // berstatus "Menyimpan…" dan kata sandi yang diketik tidak tersimpan.
+      setPassword("");
+      setError(null);
+      router.push("/operator/akun");
+      router.refresh();
+    } catch {
+      setError(
+        "Tidak bisa menghubungi server. Periksa koneksi lalu coba lagi.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        setNotice(
-          "Penyimpanan belum aktif — endpoint operator/users belum terhubung dari frontend.",
-        );
+        void simpan();
       }}
       className="mt-4 max-w-[520px] rounded-xl border border-line-strong bg-surface p-5"
     >
@@ -36,29 +148,37 @@ export function AkunForm({ account }: { account?: OperatorAccount }) {
           </label>
           <input
             id="nama-operator"
-            name="name"
-            defaultValue={account?.name ?? ""}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
             placeholder="Operator RW 03"
             required
             minLength={2}
+            maxLength={120}
             className={`mt-1 ${inputClass}`}
           />
         </div>
 
         <div className="min-w-0">
           <label htmlFor="username-operator" className={labelClass}>
-            Username / Email
+            Username
           </label>
           <input
             id="username-operator"
-            name="username"
-            defaultValue={account?.username ?? ""}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
             placeholder="operator03"
-            required
+            required={!isEdit}
             minLength={3}
+            maxLength={60}
             autoComplete="off"
-            className={`mt-1 ${inputClass}`}
+            disabled={isEdit}
+            className={`mt-1 ${inputClass} disabled:cursor-not-allowed disabled:bg-[#f7f8f6] disabled:text-ink-muted`}
           />
+          <p className="mt-1 text-[10px] leading-relaxed text-ink-subtle">
+            {isEdit
+              ? "Username tidak dapat diubah setelah akun dibuat."
+              : "Dipakai untuk masuk. Hanya huruf, angka, titik, underscore, dan strip."}
+          </p>
         </div>
 
         <div className="min-w-0">
@@ -67,7 +187,6 @@ export function AkunForm({ account }: { account?: OperatorAccount }) {
           </label>
           <select
             id="status-akun"
-            name="isActive"
             value={isActive ? "true" : "false"}
             onChange={(event) => setIsActive(event.target.value === "true")}
             className={`mt-1 appearance-none ${inputClass}`}
@@ -75,25 +194,30 @@ export function AkunForm({ account }: { account?: OperatorAccount }) {
             <option value="true">Aktif</option>
             <option value="false">Nonaktif</option>
           </select>
+          <p className="mt-1 text-[10px] leading-relaxed text-ink-subtle">
+            Akun nonaktif tidak dapat masuk; sesi aktifnya ikut dicabut.
+          </p>
         </div>
 
         <div className="min-w-0">
           <label htmlFor="password-operator" className={labelClass}>
-            Kata sandi sementara
+            {isEdit ? "Kata sandi baru (opsional)" : "Kata sandi sementara"}
           </label>
           <input
             id="password-operator"
-            name="password"
             type="password"
-            placeholder="••••••••"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required={!isEdit}
             minLength={8}
+            maxLength={200}
             autoComplete="new-password"
             className={`mt-1 ${inputClass}`}
           />
           <p className="mt-1 text-[10px] leading-relaxed text-ink-subtle">
             {isEdit
               ? "Isi hanya bila ingin mengganti kata sandi akun ini."
-              : "Password tidak disimpan dalam bentuk plaintext."}
+              : "Minimal 8 karakter. Password tidak disimpan dalam bentuk plaintext."}
           </p>
         </div>
       </div>
@@ -119,9 +243,14 @@ export function AkunForm({ account }: { account?: OperatorAccount }) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-brand bg-brand px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark"
+          disabled={loading}
+          className="inline-flex min-h-9 items-center justify-center rounded-[8px] border border-brand bg-brand px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
         >
-          Simpan Operator
+          {loading
+            ? "Menyimpan…"
+            : isEdit
+              ? "Simpan Perubahan"
+              : "Simpan Operator"}
         </button>
 
         <Link
@@ -132,12 +261,12 @@ export function AkunForm({ account }: { account?: OperatorAccount }) {
         </Link>
       </div>
 
-      {notice ? (
+      {error ? (
         <p
-          role="status"
-          className="mt-3 rounded-[8px] bg-operator-amber-soft px-3 py-2 text-[11px] leading-relaxed text-operator-amber"
+          role="alert"
+          className="mt-3 rounded-[8px] bg-[#fdeceb] px-3 py-2 text-[11px] leading-relaxed text-[#b93b32]"
         >
-          {notice}
+          {error}
         </p>
       ) : null}
     </form>

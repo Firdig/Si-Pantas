@@ -94,5 +94,5 @@ export function TitikEditLoader({ id }: { id: string }) {
     );
   }
 
-  return <TitikForm point={point} />;
+  return <TitikForm key={point.id} point={point} />;
 }

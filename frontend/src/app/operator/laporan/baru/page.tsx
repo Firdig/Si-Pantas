@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TambahLaporanForm } from "@/components/operator/laporan/tambah-laporan-form";
 import { OperatorPageHeader } from "@/components/operator/shell/operator-page-header";
-import { operatorPoints } from "@/lib/mock/operator/laporan";
 
 export const metadata: Metadata = {
   title: "Tambah Laporan — Operator SI-PANTAS",
@@ -40,7 +39,7 @@ export default function OperatorTambahLaporanPage() {
         />
       </div>
 
-      <TambahLaporanForm points={operatorPoints} />
+      <TambahLaporanForm />
     </div>
   );
 }

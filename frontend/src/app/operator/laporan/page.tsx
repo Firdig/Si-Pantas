@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LaporanExplorer } from "@/components/operator/laporan/laporan-explorer";
-import type { ReportCardData } from "@/components/operator/laporan/report-card";
 import { OperatorPageHeader } from "@/components/operator/shell/operator-page-header";
-import { formatRelativeDayTimeWib } from "@/lib/format";
-import { operatorReports } from "@/lib/mock/operator/laporan";
-import { MOCK_NOW } from "@/lib/mock/warga/titik";
 
 export const metadata: Metadata = {
   title: "Laporan Sampah — Operator SI-PANTAS",
@@ -14,15 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default function OperatorLaporanPage() {
-  const reports: ReportCardData[] = operatorReports.map((report) => ({
-    id: report.id,
-    reportCode: report.reportCode,
-    groupLabel: report.groupLabel,
-    reportedLabel: formatRelativeDayTimeWib(report.createdAt, MOCK_NOW),
-    pointLabel: report.wastePoint.label,
-    status: report.status,
-  }));
-
   return (
     <div className="px-4 py-5 sm:px-7 sm:py-6">
       <OperatorPageHeader
@@ -50,7 +37,7 @@ export default function OperatorLaporanPage() {
         </Link>
       </OperatorPageHeader>
 
-      <LaporanExplorer reports={reports} />
+      <LaporanExplorer />
     </div>
   );
 }
